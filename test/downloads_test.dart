@@ -71,6 +71,7 @@ class _ControlledEngine extends YtDlpEngine {
 }
 
 class _FakeAria2 extends Aria2 {
+  // ignore: use_super_parameters
   _FakeAria2(_ControlledEngine e, {Map<String, String> seeding = const {}})
       : _seeding = ValueNotifier(seeding),
         super(e);

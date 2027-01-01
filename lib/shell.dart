@@ -14,7 +14,6 @@ import 'core/platform_actions.dart';
 import 'core/schedule_window.dart';
 import 'core/theme/motion.dart';
 import 'data/providers.dart';
-import 'data/records.dart';
 import 'engine/android_engine.dart';
 import 'features/downloads/downloads_screen.dart';
 import 'features/home/home_screen.dart';
