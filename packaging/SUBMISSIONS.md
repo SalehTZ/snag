@@ -13,7 +13,9 @@ Status: `v0.4.0` is published on GitHub Releases with all assets, including
 - **Winget PR** — https://github.com/microsoft/winget-pkgs/pull/524993
   (`SalehTZ.Snag` 0.4.0, Inno x64 manifest rendered from release hash).
 - **Scoop Extras PR** — https://github.com/ScoopInstaller/Extras/pull/20068
-  (same manifest, pending review).
+  closed pending notability (Scoop requires a package-request issue approved first
+  and 100+ stars / 50+ forks; Snag is at 9 stars). The manifest now includes the
+  `vcredist2022` suggestion; reopen after a package request is approved.
 - **F-Droid** excluded; Android target is IzzyOnDroid.
 
 ## Needs your account/credentials
@@ -53,7 +55,7 @@ Status: `v0.4.0` is published on GitHub Releases with all assets, including
 ## Follow-up once accounts are available
 
 1. **Winget** — PR #524993 is open; watch validation feedback and fix if requested.
-2. **Scoop** — PR #20068 is open; the self-hosted bucket is live immediately.
+2. **Scoop** — self-hosted bucket is live; revisit Extras after reaching 100 stars/50 forks and getting a package request approved.
 3. **Homebrew** — own tap is live; upstream `homebrew/homebrew-cask` requires
    notability thresholds Snag may not meet yet; revisit when stars/downloads grow.
 4. **AUR** — push `snag-bin` with your key (templates include `.SRCINFO`).
