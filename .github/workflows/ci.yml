@@ -14,6 +14,8 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Linux build dependencies for tray_manager/nativeapi
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
