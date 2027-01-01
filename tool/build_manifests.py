@@ -70,7 +70,9 @@ def main() -> int:
     count = 0
     for folder in ["winget", "scoop", "homebrew", "aur", "flatpak"]:
         src_dir = TEMPLATES / folder
-        for template in sorted(src_dir.glob("*.in")):
+        for template in sorted(src_dir.iterdir()):
+            if not template.is_file() or not template.name.endswith(".in"):
+                continue
             name = template.name[:-3]
             render(template, out / folder / name, version, dist)
             count += 1

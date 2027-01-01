@@ -12,7 +12,14 @@ SKIP = {"README.md", "manifest.firefox.json"}
 
 
 def main() -> int:
-    out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist" / "snag-browser-extension.zip"
+    firefox = "--firefox" in sys.argv[1:]
+    positional = [a for a in sys.argv[1:] if a != "--firefox"]
+    default_name = (
+        "snag-browser-extension-firefox.zip"
+        if firefox
+        else "snag-browser-extension.zip"
+    )
+    out = Path(positional[0]) if positional else ROOT / "dist" / default_name
     if not out.is_absolute():
         out = ROOT / out
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -26,7 +33,11 @@ def main() -> int:
             rel = path.relative_to(SRC)
             if rel.as_posix() in SKIP:
                 continue
-            zf.write(path, rel.as_posix())
+            arcname = rel.as_posix()
+            if firefox and arcname == "manifest.json":
+                zf.write(SRC / "manifest.firefox.json", arcname)
+            else:
+                zf.write(path, arcname)
             count += 1
     print(f"Wrote {out} ({count} files)")
     return 0

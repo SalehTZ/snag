@@ -3,6 +3,39 @@
 Status: `v0.4.0` is published on GitHub Releases with all assets, including
 `snag-manifests.tar.gz` rendered with the real version and SHA-256 hashes.
 
+## Done (free channels)
+
+- **Homebrew tap** — created https://github.com/SalehTZ/homebrew-snag with
+  `Casks/snag.rb` (`brew tap SalehTZ/snag && brew install --cask snag`).
+- **Scoop bucket** — created https://github.com/SalehTZ/scoop-snag with
+  `bucket/snag.json` (`scoop bucket add snag https://github.com/SalehTZ/scoop-snag`
+  then `scoop install snag`).
+- **Winget PR** — https://github.com/microsoft/winget-pkgs/pull/524993
+  (`SalehTZ.Snag` 0.4.0, Inno x64 manifest rendered from release hash).
+- **Scoop Extras PR** — https://github.com/ScoopInstaller/Extras/pull/20068
+  (same manifest, pending review).
+- **F-Droid** excluded; Android target is IzzyOnDroid.
+
+## Needs your account/credentials
+
+- **IzzyOnDroid** — prepared request in `packaging/izzyondroid-inclusion-request.md`;
+  submit with a Codeberg account at https://codeberg.org/IzzyOnDroid/repodata/issues/new
+  or email to team@izzyondroid.org.
+- **AUR** — run `makepkg --printsrcinfo > .SRCINFO` on the rendered PKGBUILD
+  (now also templated as `.SRCINFO.in`) and push to `ssh://aur@aur.archlinux.org/snag-bin.git`
+  with your AUR SSH key. No AUR credentials exist on this machine.
+- **Flathub** — not submitted yet: our draft downloads a prebuilt release
+  bundle, and Flathub policy requires building from source plus app-ID
+  verification (`ir.salehtz.snag` vs an `io.github.SalehTZ.snag` ID and a
+  source-built Flutter manifest). `flatpak-builder` is not installed here.
+- **Firefox Add-ons / Edge Add-ons** — free but need store account/API keys.
+  Build the Firefox zip with `python3 tool/package_extension.py --firefox`
+  (`snag-browser-extension-firefox.zip`), then upload from the developer
+  account. Chrome Web Store needs a paid developer account, skipped.
+- **Code signing** — SignPath Foundation application + Apple Developer
+  notarization need your identity/budget decisions.
+
+
 ## Ready assets
 
 - Windows installer: `snag-windows-x64-setup.exe` (portable zip also available)
@@ -17,32 +50,23 @@ Status: `v0.4.0` is published on GitHub Releases with all assets, including
   - `aur/PKGBUILD`
   - `flatpak/ir.salehtz.snag.yml`
 
-## Submission steps
+## Follow-up once accounts are available
 
-1. **Winget** — copy `winget/` to `manifests/s/SalehTZ/Snag/0.4.0/` in a fork of
-   `microsoft/winget-pkgs`, run `winget validate`, open the PR. SHA-256 and URL
-   are already filled from the release assets.
-2. **Scoop** — publish `scoop/snag.json` in a bucket (or submit to a community
-   bucket). `autoupdate` points at GitHub Releases.
-3. **Homebrew** — submit `homebrew/snag.rb` to `homebrew/homebrew-cask` (or a
-   tap first). The caveat explains the unsigned build.
-4. **AUR** — publish `aur/PKGBUILD` as `snag-bin`; generate `.SRCINFO` with
-   `makepkg --printsrcinfo`.
-5. **Flathub** — test `flatpak/ir.salehtz.snag.yml` with `flatpak-builder`, then
-   open the new-app PR. Runtime/network/filesystem/notification permissions are
-   already listed.
-6. **IzzyOnDroid** — request inclusion for `ir.salehtz.snag` using the signed
-   GitHub release APK and `fastlane/metadata/android/en-US/` metadata.
-   **F-Droid main is not a target** (bundled yt-dlp + youtubedl-android bridge).
-7. **Chrome Web Store / Firefox add-ons** — upload
-   `snag-browser-extension.zip` (Chromium); for Firefox load
-   `extension/manifest.firefox.json` as the manifest. Privacy: no data
-   collection, only localhost API calls to Snag after user action.
-8. **Code signing** — apply to SignPath Foundation for free OSS Windows
-   signing; Apple Developer notarization only if budget is available. Until
-   then keep the unsigned-build instructions in README/SECURITY.
-9. **Launch posts** — start with the draft in `docs/launch/v0.4.0.md`; add the
-   release link and current screenshots/goldens first.
+1. **Winget** — PR #524993 is open; watch validation feedback and fix if requested.
+2. **Scoop** — PR #20068 is open; the self-hosted bucket is live immediately.
+3. **Homebrew** — own tap is live; upstream `homebrew/homebrew-cask` requires
+   notability thresholds Snag may not meet yet; revisit when stars/downloads grow.
+4. **AUR** — push `snag-bin` with your key (templates include `.SRCINFO`).
+5. **Flathub** — replace the prebuilt-archive draft with a source-built Flutter
+   manifest using `io.github.SalehTZ.snag` if needed for app-ID verification,
+   test with `flatpak-builder`, then open the new-app PR.
+6. **IzzyOnDroid** — submit the prepared request (Codeberg template or email).
+7. **Extension stores** — upload Chromium zip and Firefox zip; privacy answers:
+   no data collection, localhost calls only after user action, no interception.
+8. **Code signing** — apply to SignPath Foundation; Apple Developer notarization
+   if budget allows. Keep unsigned-build caveats until signed builds exist.
+9. **Launch posts** — draft in `docs/launch/v0.4.0.md`; add release link and
+   current screenshots/goldens first.
 
 ## Notes
 

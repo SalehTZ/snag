@@ -1,0 +1,17 @@
+pkgbase = snag-bin
+	pkgdesc = Paste a link. Get the file. Video, audio, torrent and file downloader.
+	pkgver = {{version}}
+	pkgrel = 1
+	url = https://salehtz.github.io/snag/
+	arch = x86_64
+	license = GPL-3.0-only
+	depends = gtk3
+	depends = libx11
+	depends = libxi
+	depends = hicolor-icon-theme
+	provides = snag
+	conflicts = snag
+	source = snag-bin-{{version}}.tar.gz::https://github.com/SalehTZ/snag/releases/download/v{{version}}/snag-linux-x64.tar.gz
+	sha256sums = {{sha256:snag-linux-x64.tar.gz}}
+
+pkgname = snag-bin
