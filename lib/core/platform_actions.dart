@@ -12,11 +12,13 @@ abstract final class PlatformActions {
   static bool get canRevealInFolder => !Platform.isAndroid;
 
   static Future<bool> openFile(String path) async {
-    if (!await File(path).exists()) return false;
+    final type = await FileSystemEntity.type(path);
+    if (type == FileSystemEntityType.notFound) return false;
     if (Platform.isAndroid) {
       return await _android.invokeMethod<bool>('openFile', {'path': path}) ??
           false;
     }
+    if (type == FileSystemEntityType.directory) return openFolder(path);
     return launchUrl(Uri.file(path));
   }
 

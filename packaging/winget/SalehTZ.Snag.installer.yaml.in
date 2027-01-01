@@ -1,0 +1,16 @@
+PackageIdentifier: SalehTZ.Snag
+PackageVersion: {{version}}
+InstallerLocale: en-US
+InstallerType: inno
+Scope: user
+InstallModes:
+  - interactive
+  - silent
+  - silentWithProgress
+UpgradeBehavior: install
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/SalehTZ/snag/releases/download/v{{version}}/snag-windows-x64-setup.exe
+    InstallerSha256: {{sha256:snag-windows-x64-setup.exe}}
+ManifestType: installer
+ManifestVersion: 1.6.0

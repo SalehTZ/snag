@@ -1,0 +1,8 @@
+Snag 0.4.0:
+- One persistent Downloads list replacing Queue and Library, with status badges, search, filters, sorting and bulk actions.
+- Pause and resume for media downloads too, plus Pause all and Resume all.
+- Queue survives restarts; interrupted downloads restore paused with Resume all.
+- Multi-link paste batch picker.
+- Browser extension "Send to Snag" on desktop.
+- Download schedule window, quick speed limit, desktop tray and notifications.
+- Update yt-dlp and retry, verified helper binaries, multi-file torrent fixes.

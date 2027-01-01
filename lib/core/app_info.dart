@@ -2,7 +2,7 @@
 abstract final class AppInfo {
   static const name = 'Snag';
   static const tagline = 'Paste a link. Get the file.';
-  static const version = '0.1.0';
+  static const version = '0.4.0';
 
   static const repoUrl = 'https://github.com/SalehTZ/snag';
   static const issuesUrl = '$repoUrl/issues';

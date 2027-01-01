@@ -389,6 +389,16 @@ class ProgressUpdate {
         fragmentIndex: _int(j['fragment_index']),
         fragmentCount: _int(j['fragment_count']),
       );
+
+  Map<String, Object?> toJson() => {
+        'status': status,
+        'downloaded_bytes': downloaded,
+        'total_bytes': total,
+        'speed': speed,
+        'eta': eta,
+        'fragment_index': fragmentIndex,
+        'fragment_count': fragmentCount,
+      };
 }
 
 String? _bestThumbnail(Map<String, dynamic> j) {

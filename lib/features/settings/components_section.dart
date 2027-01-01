@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -130,7 +132,9 @@ class _ComponentRow extends StatelessWidget {
     } else if (status == null) {
       subtitle = l.componentChecking;
     } else if (!status.available) {
-      subtitle = l.componentNotInstalled(l.purpose(component));
+      subtitle = component == Component.aria2c && Platform.isMacOS
+          ? '${l.componentNotInstalled(l.purpose(component))}\n${l.componentAria2MacHint}'
+          : l.componentNotInstalled(l.purpose(component));
     } else {
       subtitle = [
         status.version ?? l.componentUnknownVersion,

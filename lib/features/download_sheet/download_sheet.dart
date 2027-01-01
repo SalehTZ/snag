@@ -141,7 +141,7 @@ class _DownloadSheetState extends ConsumerState<DownloadSheet> {
       context,
       count == 1 ? l.commonAddedToQueue : l.itemsAddedToQueue(count),
       actionLabel: l.commonView,
-      onAction: () => tabs.go(AppTab.queue),
+      onAction: () => tabs.go(AppTab.downloads),
     );
     Navigator.of(context).pop(true);
   }

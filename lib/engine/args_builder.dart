@@ -69,6 +69,8 @@ abstract final class ArgsBuilder {
       '-o', s.filenameTemplate.trim().isEmpty
           ? AppSettings.defaultFilenameTemplate
           : s.filenameTemplate,
+      // Resume partial downloads after pause or restart.
+      '-c',
       '--no-mtime',
       '--no-playlist',
       if (s.restrictFilenames) '--restrict-filenames',
@@ -132,6 +134,7 @@ abstract final class ArgsBuilder {
       if (s.embedChapters && !isAudio) '--embed-chapters',
       if (subs && !isAudio) ...[
         '--write-subs',
+        '--write-auto-subs',
         '--sub-langs', s.subtitleLangs.trim().isEmpty ? 'en.*' : s.subtitleLangs,
         '--embed-subs',
       ],

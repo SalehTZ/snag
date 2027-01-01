@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:snag/core/theme/theme.dart';
+import 'package:snag/core/update_checker.dart';
 import 'package:snag/data/json_store.dart';
 import 'package:snag/data/providers.dart';
 import 'package:snag/data/records.dart';
@@ -25,9 +26,12 @@ import 'package:snag/engine/binary_manager.dart';
 import 'package:snag/engine/models.dart';
 import 'package:snag/engine/ytdlp_engine.dart';
 import 'package:snag/engine/file_probe.dart';
+import 'package:snag/features/download_sheet/batch_sheet.dart';
 import 'package:snag/features/download_sheet/download_sheet.dart';
 import 'package:snag/features/download_sheet/file_sheet.dart';
 import 'package:snag/features/queue/download_manager.dart';
+import 'package:snag/features/settings/app_update_card.dart';
+import 'package:snag/features/settings/browser_bridge_card.dart';
 import 'package:snag/features/settings/support_card.dart';
 import 'package:snag/features/setup/components_controller.dart';
 import 'package:snag/features/setup/setup_screen.dart';
@@ -158,12 +162,6 @@ class FakeComponents extends ComponentsController {
   Map<Component, ComponentState> build() => states;
 }
 
-/// Enough downloads for Home's first donation ask.
-class LongHistory extends HistoryNotifier {
-  @override
-  List<HistoryItem> build() => [...history, ...history];
-}
-
 class TabAt extends TabNotifier {
   TabAt(this.tab);
   final AppTab tab;
@@ -174,18 +172,20 @@ class TabAt extends TabNotifier {
 final now = DateTime.now();
 
 final history = [
-  HistoryItem(
+  DownloadTask(
     id: 'h1',
     spec: const DownloadSpec(url: 'https://youtu.be/a', quality: VideoQuality.p1080),
     meta: const MediaMeta(
         title: 'Building a tiny synthesizer from scratch, part 3: filters',
         uploader: 'Signal Path',
         duration: 1342),
+    createdAt: now.subtract(const Duration(minutes: 12)),
+    status: TaskStatus.completed,
     finishedAt: now.subtract(const Duration(minutes: 12)),
     filePath: '/x.mp4',
     fileSize: 412 * 1024 * 1024,
   ),
-  HistoryItem(
+  DownloadTask(
     id: 'h2',
     spec: const DownloadSpec(
         url: 'https://soundcloud.com/x',
@@ -194,17 +194,21 @@ final history = [
     meta: const MediaMeta(
         title: 'Late night lo-fi session (live)', uploader: 'Mellow Rooms',
         duration: 3721),
+    createdAt: now.subtract(const Duration(hours: 3)),
+    status: TaskStatus.completed,
     finishedAt: now.subtract(const Duration(hours: 3)),
     filePath: '/y.mp3',
     fileSize: 88 * 1024 * 1024,
   ),
-  HistoryItem(
+  DownloadTask(
     id: 'h3',
     spec: const DownloadSpec(url: 'https://vimeo.com/1'),
     meta: const MediaMeta(
         title: 'Aerial footage of the northern coast at golden hour',
         uploader: 'Wide Open Studio',
         duration: 245),
+    createdAt: now.subtract(const Duration(days: 1, hours: 2)),
+    status: TaskStatus.completed,
     finishedAt: now.subtract(const Duration(days: 1, hours: 2)),
     filePath: '/z.mp4',
     fileSize: 156 * 1024 * 1024,
@@ -318,9 +322,9 @@ Future<Bootstrap> bootstrap({bool withHistory = true}) async {
   final dir = Directory.systemTemp.createTempSync('snag-shots');
   return Bootstrap(
     prefs: await SharedPreferences.getInstance(),
-    historyStore: JsonListStore.at(File('${dir.path}/h.json'),
-        decode: HistoryItem.fromJson, encode: (h) => h.toJson()),
-    history: withHistory ? history : const [],
+    taskStore: JsonListStore.at(File('${dir.path}/q.json'),
+        decode: DownloadTask.fromJson, encode: (t) => t.toJson()),
+    tasks: withHistory ? history : const [],
     templateStore: JsonListStore.at(File('${dir.path}/t.json'),
         decode: CommandTemplate.fromJson, encode: (t) => t.toJson()),
     templates: CommandTemplate.defaults,
@@ -349,12 +353,17 @@ Future<void> shoot(
   Brightness brightness = Brightness.light,
   List overrides = const [],
   bool withHistory = true,
+  String? settingsJson,
+  AppUpdate? appUpdate,
   Locale locale = const Locale('en'),
   Future<void> Function(WidgetTester)? before,
 }) async {
   tester.view.physicalSize = size * dpr;
   tester.view.devicePixelRatio = dpr;
   final boot = await tester.runAsync(() => bootstrap(withHistory: withHistory));
+  if (settingsJson != null) {
+    await boot!.prefs.setString('settings.v1', settingsJson);
+  }
   final seed = const Color(0xFF6750A4);
   await tester.pumpWidget(ProviderScope(
     key: UniqueKey(),
@@ -362,6 +371,12 @@ Future<void> shoot(
       bootstrapProvider.overrideWithValue(boot!),
       engineProvider.overrideWithValue(FakeEngine()),
       componentsProvider.overrideWith(() => FakeComponents(readyComponents)),
+      appUpdateProvider.overrideWith((_) async =>
+          appUpdate ??
+          const AppUpdate(
+              current: '0.3.0',
+              latest: '0.3.0',
+              url: 'https://github.com/SalehTZ/snag/releases/latest')),
       ...overrides,
     ],
     child: MaterialApp(
@@ -412,12 +427,15 @@ void main() {
     testWidgets('home support $tag', (t) async {
       await shoot(t, 'home_support_phone_$tag', const AppShell(),
           size: phone, dpr: 2.5, brightness: b,
-          overrides: [historyProvider.overrideWith(LongHistory.new)]);
+          overrides: [
+            downloadManagerProvider
+                .overrideWith(() => FakeQueue([...history, ...history]))
+          ]);
     });
 
     testWidgets('queue $tag', (t) async {
       final o = [
-        tabProvider.overrideWith(() => TabAt(AppTab.queue)),
+        tabProvider.overrideWith(() => TabAt(AppTab.downloads)),
         downloadManagerProvider.overrideWith(() => FakeQueue(tasks)),
       ];
       await shoot(t, 'queue_desktop_$tag', const AppShell(), size: desktop, brightness: b, overrides: o);
@@ -426,7 +444,7 @@ void main() {
 
     testWidgets('library $tag', (t) async {
       final o = [
-        tabProvider.overrideWith(() => TabAt(AppTab.library)),
+        tabProvider.overrideWith(() => TabAt(AppTab.downloads)),
         aria2Provider.overrideWithValue(FakeAria2()),
       ];
       await shoot(t, 'library_desktop_$tag', const AppShell(), size: desktop, brightness: b, overrides: o);
@@ -502,7 +520,7 @@ void main() {
         await shoot(t, '${name}_details_phone_$tag', const AppShell(),
             size: const Size(412, 1400), dpr: 2, brightness: b,
             overrides: [
-              tabProvider.overrideWith(() => TabAt(AppTab.queue)),
+              tabProvider.overrideWith(() => TabAt(AppTab.downloads)),
               downloadManagerProvider.overrideWith(() => FakeQueue(detailTasks)),
               aria2Provider.overrideWithValue(FakeAria2()),
             ],
@@ -516,7 +534,78 @@ void main() {
     testWidgets('setup $tag', (t) async {
       await shoot(t, 'setup_desktop_$tag', const SetupScreen(), size: desktop, brightness: b);
     });
+
+    testWidgets('batch sheet $tag', (t) async {
+      await shoot(
+        t,
+        'batch_sheet_phone_$tag',
+        const Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: SizedBox(
+              height: 740,
+              child: BatchSheet(urls: [
+                'https://youtu.be/abc123',
+                'https://example.com/archive.zip',
+                'magnet:?xt=urn:btih:dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c&dn=Big+Buck+Bunny',
+              ]),
+            ),
+          ),
+        ),
+        size: phone,
+        dpr: 2.5,
+        brightness: b,
+      );
+    });
   }
+
+  testWidgets('downloads restored banner & side pane light', (t) async {
+    final restored = [
+      tasks[0],
+      tasks[2].copyWith(restored: true),
+      tasks[4],
+      tasks[5],
+    ];
+    await shoot(
+      t,
+      'downloads_restored_desktop_light',
+      const AppShell(),
+      size: const Size(1340, 800),
+      overrides: [
+        tabProvider.overrideWith(() => TabAt(AppTab.downloads)),
+        downloadManagerProvider.overrideWith(() => FakeQueue(restored)),
+      ],
+      before: (t) async {
+        await t.pump();
+        await t.tap(find.text('The surprisingly deep history of the paperclip'));
+      },
+    );
+  });
+
+  testWidgets('settings new cards light', (t) async {
+    await shoot(
+      t,
+      'settings_new_cards_phone_light',
+      Scaffold(
+        body: ListView(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          children: const [
+            BrowserBridgeCard(),
+            Divider(height: 24),
+            AppUpdateCard(),
+          ],
+        ),
+      ),
+      size: const Size(412, 620),
+      dpr: 2.5,
+      settingsJson:
+          '{"browserBridgeEnabled":true,"browserBridgeToken":"a1b2c3d4e5f60718293a4b5c6d7e8f90","scheduleEnabled":true,"scheduleStart":120,"scheduleStop":420}',
+      appUpdate: const AppUpdate(
+          current: '0.3.0',
+          latest: '0.4.0',
+          url: 'https://github.com/SalehTZ/snag/releases/latest'),
+    );
+  });
 
   // Persian: right-to-left layout, Vazirmatn, Persian digits, Jalali dates.
   const fa = Locale('fa');
@@ -527,12 +616,12 @@ void main() {
         size: desktop, brightness: Brightness.dark, locale: fa);
     await shoot(t, 'fa_queue_phone', const AppShell(),
         size: phone, dpr: 2.5, locale: fa, overrides: [
-      tabProvider.overrideWith(() => TabAt(AppTab.queue)),
+      tabProvider.overrideWith(() => TabAt(AppTab.downloads)),
       downloadManagerProvider.overrideWith(() => FakeQueue(tasks)),
     ]);
     await shoot(t, 'fa_torrent_details_phone', const AppShell(),
         size: const Size(412, 1400), dpr: 2, locale: fa, overrides: [
-      tabProvider.overrideWith(() => TabAt(AppTab.queue)),
+      tabProvider.overrideWith(() => TabAt(AppTab.downloads)),
       downloadManagerProvider.overrideWith(() => FakeQueue(detailTasks)),
       aria2Provider.overrideWithValue(FakeAria2()),
     ], before: (t) async {
@@ -541,7 +630,7 @@ void main() {
     });
     await shoot(t, 'fa_library_phone', const AppShell(),
         size: phone, dpr: 2.5, locale: fa,
-        overrides: [tabProvider.overrideWith(() => TabAt(AppTab.library))]);
+        overrides: [tabProvider.overrideWith(() => TabAt(AppTab.downloads))]);
     await shoot(t, 'fa_sheet_phone', Scaffold(body: DownloadSheet(info: sampleInfo)),
         size: phone, dpr: 2.5, locale: fa);
     await shoot(t, 'fa_settings_phone', const AppShell(),
@@ -549,6 +638,26 @@ void main() {
         overrides: [tabProvider.overrideWith(() => TabAt(AppTab.settings))]);
     await shoot(t, 'fa_setup_desktop', const SetupScreen(),
         size: desktop, locale: fa);
+    await shoot(
+      t,
+      'fa_batch_sheet_phone',
+      const Scaffold(
+        body: Align(
+          alignment: Alignment.bottomCenter,
+          child: SizedBox(
+            height: 640,
+            child: BatchSheet(urls: [
+              'https://youtu.be/abc123',
+              'https://example.com/archive.zip',
+              'magnet:?xt=urn:btih:dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c&dn=Big+Buck+Bunny',
+            ]),
+          ),
+        ),
+      ),
+      size: phone,
+      dpr: 2.5,
+      locale: fa,
+    );
   });
 
   for (final locale in const [Locale('en'), Locale('fa')]) {

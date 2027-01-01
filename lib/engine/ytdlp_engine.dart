@@ -34,6 +34,18 @@ class EngineException implements Exception {
   factory EngineException.fromYtDlp(String raw, {String? details}) =>
       EngineException(classifyError(raw), raw: raw, details: details);
 
+  factory EngineException.fromJson(Map<String, dynamic> j) => EngineException(
+        EngineErrorKind.values
+                .where((v) => v.name == j['kind'])
+                .firstOrNull ??
+            EngineErrorKind.unknown,
+        raw: j['raw'] as String?,
+        details: j['details'] as String?,
+      );
+
+  Map<String, Object?> toJson() =>
+      {'kind': kind.name, 'raw': raw, 'details': details};
+
   final EngineErrorKind kind;
 
   /// yt-dlp's own (English) message, shown when [kind] is unknown.
@@ -70,6 +82,11 @@ abstract class YtDlpEngine {
   /// Runs yt-dlp to completion and returns stdout.
   Future<String> runToString(List<String> args, AppSettings settings);
 
+  /// Like [runToString], but tagged with [taskId] so [cancel] can kill it.
+  Future<String> runToStringTracked(
+          List<String> args, AppSettings settings, String taskId) =>
+      runToString(args, settings);
+
   /// Runs yt-dlp and streams every output line (stdout and, where the
   /// platform allows, stderr). Completes when the process exits successfully;
   /// errors with [EngineException] or [CancelledException] otherwise.
@@ -90,11 +107,14 @@ abstract class YtDlpEngine {
 
   Future<UpdateResult> update(AppSettings settings);
 
-  Future<MediaInfo> fetchInfo(String url, AppSettings settings) async {
+  Future<MediaInfo> fetchInfo(String url, AppSettings settings,
+      {String? requestId}) async {
     final tools = await toolPaths(settings);
     final args = ArgsBuilder.info(url, settings, tools,
         allowBrowserCookies: allowsBrowserCookies);
-    final out = await runToString(args, settings);
+    final out = requestId == null
+        ? await runToString(args, settings)
+        : await runToStringTracked(args, settings, requestId);
     final start = out.indexOf('{');
     if (start < 0) {
       throw EngineException(EngineErrorKind.noMedia, details: out);

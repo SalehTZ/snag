@@ -117,7 +117,7 @@ class _FileSheetState extends ConsumerState<FileSheet> {
       context,
       l.commonAddedToQueue,
       actionLabel: l.commonView,
-      onAction: () => tabs.go(AppTab.queue),
+      onAction: () => tabs.go(AppTab.downloads),
     );
     Navigator.of(context).pop(true);
   }

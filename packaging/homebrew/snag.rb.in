@@ -1,0 +1,16 @@
+cask "snag" do
+  version "{{version}}"
+  sha256 "{{sha256:snag-macos.dmg}}"
+
+  url "https://github.com/SalehTZ/snag/releases/download/v#{version}/snag-macos.dmg"
+  name "Snag"
+  desc "Paste a link. Get the file. Video, audio, torrent and file downloader"
+  homepage "https://salehtz.github.io/snag/"
+
+  app "Snag.app"
+
+  caveats <<~EOS
+    Snag is not notarized yet. On first launch, right-click Snag in Applications
+    and choose Open, or run: xattr -cr /Applications/Snag.app
+  EOS
+end

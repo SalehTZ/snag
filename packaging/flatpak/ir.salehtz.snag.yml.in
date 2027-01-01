@@ -1,0 +1,33 @@
+app-id: ir.salehtz.snag
+runtime: org.freedesktop.Platform
+runtime-version: "25.08"
+sdk: org.freedesktop.Sdk
+command: snag
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  - --filesystem=home
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --talk-name=org.freedesktop.FileManager1
+modules:
+  - name: snag
+    buildsystem: simple
+    build-commands:
+      - install -d /app/snag /app/bin
+      - cp -a . /app/snag/
+      - chmod +x /app/snag/snag
+      - ln -s /app/snag/snag /app/bin/snag
+      - install -Dm644 ir.salehtz.snag.desktop /app/share/applications/ir.salehtz.snag.desktop
+      - install -Dm644 icon.png /app/share/icons/hicolor/512x512/apps/ir.salehtz.snag.png
+    sources:
+      - type: archive
+        url: https://github.com/SalehTZ/snag/releases/download/v{{version}}/snag-linux-x64.tar.gz
+        sha256: {{sha256:snag-linux-x64.tar.gz}}
+      - type: file
+        url: https://raw.githubusercontent.com/SalehTZ/snag/v{{version}}/linux/packaging/ir.salehtz.snag.desktop
+      - type: file
+        url: https://raw.githubusercontent.com/SalehTZ/snag/v{{version}}/assets/icon/icon.png

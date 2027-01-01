@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Send to Snag</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="popup">
+    <header class="brand">
+      <img src="icon.png" alt="" width="28" height="28" class="logo">
+      <div class="brand-text">
+        <h1>Snag<span class="dot">.</span></h1>
+        <p class="subtitle">Send to Snag</p>
+      </div>
+    </header>
+
+    <section class="panel" aria-label="Send links">
+      <label class="field">
+        <span class="field-label">Link or page URL</span>
+        <textarea id="url" rows="3" dir="ltr" placeholder="https://..." spellcheck="false"></textarea>
+      </label>
+      <div class="actions">
+        <button id="sendTab" type="button" class="primary">Send current tab</button>
+        <button id="sendUrl" type="button" class="tonal">Send URL</button>
+      </div>
+    </section>
+
+    <p id="status" role="status" aria-live="polite"></p>
+
+    <details id="connection" class="connection" open>
+      <summary class="connection-summary">
+        <span>Connection</span>
+        <span class="conn-meta">
+          <span id="connDot" class="conn-dot" aria-hidden="true"></span>
+          <span id="portBadge" class="port-badge">:47653</span>
+        </span>
+      </summary>
+      <div class="connection-body">
+        <p class="hint">Copy the port and pairing token from Snag &rsaquo; Settings &rsaquo; Browser extension.</p>
+        <div class="grid">
+          <label class="field port-field">
+            <span class="field-label">Port</span>
+            <input id="port" type="number" min="1024" max="65535" value="47653" inputmode="numeric" dir="ltr">
+          </label>
+          <label class="field token-field">
+            <span class="field-label">Pairing token</span>
+            <input id="token" type="password" autocomplete="off" placeholder="Paste token" dir="ltr">
+          </label>
+        </div>
+        <div class="actions compact">
+          <button id="save" type="button" class="tonal">Save</button>
+          <button id="ping" type="button" class="outline">Test connection</button>
+        </div>
+      </div>
+    </details>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

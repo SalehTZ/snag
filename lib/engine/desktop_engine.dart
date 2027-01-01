@@ -21,6 +21,9 @@ class DesktopEngine extends YtDlpEngine {
 
   /// Tasks between runLines() and process exit, including startup.
   final _inFlight = <String>{};
+
+  /// Cancellations are remembered even before a task has a process, so a
+  /// click during startup is never lost.
   final _cancelled = <String>{};
 
   static const _env = {'PYTHONIOENCODING': 'utf-8', 'PYTHONUTF8': '1'};
@@ -78,6 +81,43 @@ class DesktopEngine extends YtDlpEngine {
   }
 
   @override
+  Future<String> runToStringTracked(
+      List<String> args, AppSettings settings, String taskId) async {
+    if (_cancelled.contains(taskId)) {
+      _cancelled.remove(taskId);
+      throw const CancelledException();
+    }
+    _inFlight.add(taskId);
+    try {
+      final exe = await _ytDlp(settings);
+      if (_cancelled.remove(taskId)) throw const CancelledException();
+      final process = await Process.start(exe, args, environment: _env);
+      _running[taskId] = process;
+      if (_cancelled.remove(taskId)) {
+        process.kill(ProcessSignal.sigkill);
+        throw const CancelledException();
+      }
+      final outF = process.stdout
+          .transform(const Utf8Decoder(allowMalformed: true))
+          .join();
+      final errF = process.stderr
+          .transform(const Utf8Decoder(allowMalformed: true))
+          .join();
+      final code = await process.exitCode;
+      final stdout = await outF;
+      final stderr = await errF;
+      _running.remove(taskId);
+      if (_cancelled.remove(taskId)) throw const CancelledException();
+      if (code != 0) throw _failure(stderr, code: code);
+      return stdout;
+    } finally {
+      _inFlight.remove(taskId);
+      _running.remove(taskId);
+      _cancelled.remove(taskId);
+    }
+  }
+
+  @override
   Stream<String> runLines(
       List<String> args, AppSettings settings, String taskId) {
     final controller = StreamController<String>();
@@ -85,13 +125,15 @@ class DesktopEngine extends YtDlpEngine {
 
     Future<void> run() async {
       _inFlight.add(taskId);
-      _cancelled.remove(taskId);
       final exe = await _ytDlp(settings);
-      if (_cancelled.contains(taskId)) throw const CancelledException();
+      if (_cancelled.remove(taskId)) throw const CancelledException();
       final process = await Process.start(exe, args, environment: _env);
       _running[taskId] = process;
       // Cancelled while the process was still starting.
-      if (_cancelled.contains(taskId)) process.kill(ProcessSignal.sigkill);
+      if (_cancelled.remove(taskId)) {
+        process.kill(ProcessSignal.sigkill);
+        throw const CancelledException();
+      }
 
       Stream<String> lines(Stream<List<int>> s) => s
           .transform(const Utf8Decoder(allowMalformed: true))
@@ -131,15 +173,19 @@ class DesktopEngine extends YtDlpEngine {
 
   @override
   Future<void> cancel(String taskId) async {
-    if (!_inFlight.contains(taskId)) return;
     _cancelled.add(taskId);
     final process = _running[taskId];
-    if (process == null) return; // runLines kills it as soon as it starts.
+    if (process == null) return; // runLines/runToStringTracked kills it on start.
     // SIGINT lets yt-dlp stop ffmpeg children cleanly; escalate if it hangs.
     process.kill(Platform.isWindows ? ProcessSignal.sigterm : ProcessSignal.sigint);
     unawaited(Future.delayed(const Duration(seconds: 4), () {
       if (_running.containsKey(taskId)) process.kill(ProcessSignal.sigkill);
     }));
+    try {
+      await process.exitCode.timeout(const Duration(seconds: 6));
+    } catch (_) {
+      if (_running.containsKey(taskId)) process.kill(ProcessSignal.sigkill);
+    }
   }
 
   @override
@@ -170,7 +216,8 @@ class DesktopEngine extends YtDlpEngine {
     if (status.source != ComponentSource.managed) {
       // Never self-update a binary we do not own (apt, brew, pip...);
       // install Snag's own copy, which then takes precedence.
-      await binaries.install(Component.ytDlp);
+      await binaries.install(Component.ytDlp,
+          nightly: settings.updateChannel == UpdateChannel.nightly);
     } else {
       await binaries.updateYtDlp(status.path!,
           nightly: settings.updateChannel == UpdateChannel.nightly);

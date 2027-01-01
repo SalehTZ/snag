@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../../data/settings.dart';
 import '../../engine/binary_manager.dart';
 import '../../engine/ytdlp_engine.dart';
 
@@ -61,15 +62,20 @@ class ComponentsController extends Notifier<Map<Component, ComponentState>> {
     _set(c, ComponentState(
         status: state[c]?.status, busy: true, stage: InstallStage.starting));
     try {
-      await _bins.install(c, onProgress: (fraction, stage) {
-        if (!ref.mounted) return;
-        _set(c, ComponentState(
-          status: state[c]?.status,
-          busy: true,
-          progress: fraction,
-          stage: stage,
-        ));
-      });
+      await _bins.install(
+        c,
+        nightly:
+            ref.read(settingsProvider).updateChannel == UpdateChannel.nightly,
+        onProgress: (fraction, stage) {
+          if (!ref.mounted) return;
+          _set(c, ComponentState(
+            status: state[c]?.status,
+            busy: true,
+            progress: fraction,
+            stage: stage,
+          ));
+        },
+      );
       final status = await _bins.withVersion(await _bins.resolve(c));
       _set(c, ComponentState(status: status, justInstalled: true));
       return true;
@@ -79,7 +85,7 @@ class ComponentsController extends Notifier<Map<Component, ComponentState>> {
     }
   }
 
-  Future<void> updateYtDlp() async {
+  Future<bool> updateYtDlp() async {
     const c = Component.ytDlp;
     _set(c, ComponentState(
         status: state[c]?.status, busy: true, stage: InstallStage.updating));
@@ -89,8 +95,10 @@ class ComponentsController extends Notifier<Map<Component, ComponentState>> {
       final status = await _bins.withVersion(
           await _bins.resolve(c, override: settings.ytDlpPath));
       _set(c, ComponentState(status: status, update: result));
+      return true;
     } catch (e) {
       _set(c, ComponentState(status: state[c]?.status, error: '$e'));
+      return false;
     }
   }
 }

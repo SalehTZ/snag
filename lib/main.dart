@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,10 +8,16 @@ import 'package:window_manager/window_manager.dart';
 
 import 'app.dart';
 import 'core/app_info.dart';
+import 'core/single_instance.dart';
 import 'data/providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  if (isDesktop) {
+    final primary = await SingleInstance.instance.acquire();
+    if (!primary) exit(0);
+  }
 
   LicenseRegistry.addLicense(() async* {
     for (final font in ['Figtree', 'Vazirmatn']) {
@@ -32,6 +40,10 @@ Future<void> main() async {
         await windowManager.focus();
       },
     );
+    SingleInstance.instance.setShowHandler(() async {
+      await windowManager.show();
+      await windowManager.focus();
+    });
   }
 
   final bootstrap = await Bootstrap.load();

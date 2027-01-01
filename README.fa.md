@@ -64,7 +64,7 @@
 | سیستم‌عامل | فایل |
 |---|---|
 | اندروید | `snag-android-arm64-v8a.apk` (بیشتر گوشی‌ها)، `armeabi-v7a` برای گوشی‌های قدیمی‌تر |
-| ویندوز | `snag-windows-x64.zip`؛ از حالت فشرده خارج کنید و `snag.exe` را اجرا کنید |
+| ویندوز | `snag-windows-x64-setup.exe` (نصب‌کننده، بدون دسترسی ادمین) یا `snag-windows-x64.zip` (زیپ را باز کنید و `snag.exe` را اجرا کنید) |
 | مک | `snag-macos.dmg`؛ Snag را به پوشه‌ی Applications بکشید (یا `snag-macos.zip`). هنوز notarize نشده، پس بار اول یک بار بازش کنید، بعد به **System Settings › Privacy & Security** بروید و **Open Anyway** را بزنید |
 | لینوکس | `snag-linux-x64.AppImage` روی بیشتر توزیع‌ها اجرا می‌شود: با `chmod +x` اجرایی‌اش کنید و اجرا کنید. برای نصب با مدیر بسته، `snag-linux-x64.deb` (دبیان، اوبونتو، مینت) یا `snag-linux-x64.rpm` (فدورا، اوپن‌سوزه) را بگیرید. `snag-linux-x64.tar.gz` همان بسته‌ی ساده است: از حالت فشرده خارج کنید و `./snag` را اجرا کنید |
 

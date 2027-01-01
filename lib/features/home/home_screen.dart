@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:desktop_drop/desktop_drop.dart';
@@ -20,10 +21,12 @@ import '../../l10n/l10n.dart';
 import '../../shell.dart';
 import '../../widgets/common.dart';
 import '../../widgets/shapes.dart';
+import '../download_sheet/batch_sheet.dart';
 import '../download_sheet/download_sheet.dart';
 import '../download_sheet/file_sheet.dart';
 import '../queue/download_manager.dart';
 import '../settings/support_card.dart';
+import '../setup/components_controller.dart';
 import 'recent_strip.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -43,6 +46,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   String? _clipboardUrl;
   String? _dismissedClipboard;
   int _request = 0;
+  String? _lookupId;
+  bool _updatingEngine = false;
 
   @override
   void initState() {
@@ -80,26 +85,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   }
 
   void _consumeIncoming() {
-    final url = ref.read(incomingUrlProvider);
-    if (url == null) return;
+    final urls = ref.read(incomingUrlProvider);
+    if (urls.isEmpty) return;
     ref.read(incomingUrlProvider.notifier).consume();
     // A .torrent opened with Snag, copied out by the platform side.
-    if (url.startsWith('file:')) {
-      _openTorrentFile(Uri.parse(url).toFilePath());
+    if (urls.length == 1 && urls.first.startsWith('file:')) {
+      _openTorrentFile(Uri.parse(urls.first).toFilePath());
       return;
     }
-    _controller.text = url;
+    _controller.text = urls.join('\n');
     _fetch();
   }
 
   Future<void> _paste() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
-    final url = extractUrl(data?.text) ?? data?.text?.trim();
-    if (url == null || url.isEmpty) {
+    final text = data?.text?.trim();
+    final urls = extractUrls(text);
+    final value = urls.isEmpty ? text : urls.join('\n');
+    if (value == null || value.isEmpty) {
       if (mounted) showSnack(context, context.l10n.homeClipboardEmpty);
       return;
     }
-    _controller.text = url;
+    _controller.text = value;
     setState(() => _clipboardUrl = null);
   }
 
@@ -110,6 +117,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   }
 
   Future<void> _fetch() async {
+    final pasted = extractUrls(_controller.text);
+    if (pasted.length > 1) return _openBatch(pasted);
     final url = _url;
     if (url == null) {
       setState(() => _error = EngineException(EngineErrorKind.invalidLink));
@@ -118,6 +127,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     // Get the keyboard out of the way of the sheet and the nav bar.
     _focus.unfocus();
     final request = ++_request;
+    final lookupId = 'lookup-$request';
+    _lookupId = lookupId;
     setState(() {
       _fetching = true;
       _error = null;
@@ -136,7 +147,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
       final MediaInfo info;
       try {
-        info = await ref.read(engineProvider).fetchInfo(url, settings);
+        info = await ref
+            .read(engineProvider)
+            .fetchInfo(url, settings, requestId: lookupId);
       } on EngineException catch (e) {
         if (e.kind != EngineErrorKind.unsupportedUrl &&
             e.kind != EngineErrorKind.noMedia) {
@@ -151,10 +164,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       }
       if (!mounted || request != _request) return;
       await _offer(url, showDownloadSheet(context, info));
+    } on CancelledException {
+      return;
     } catch (e) {
       if (!mounted || request != _request) return;
       setState(() {
         _fetching = false;
+        _lookupId = null;
         _error = e is EngineException
             ? e
             : EngineException(EngineErrorKind.unknown, raw: '$e');
@@ -164,7 +180,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   /// Shows [sheet] and clears the box once something was queued from it.
   Future<void> _offer(String url, Future<bool?> sheet) async {
-    setState(() => _fetching = false);
+    setState(() {
+      _fetching = false;
+      _lookupId = null;
+    });
     final queued = await sheet;
     if (queued == true && mounted) {
       _controller.clear();
@@ -173,29 +192,47 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     }
   }
 
+  Future<void> _openBatch(List<String> urls) async {
+    _focus.unfocus();
+    final request = ++_request;
+    setState(() {
+      _fetching = false;
+      _lookupId = null;
+      _error = null;
+    });
+    final queued = await showBatchSheet(context, urls);
+    if (queued == true && mounted && request == _request) {
+      _controller.clear();
+      _dismissedClipboard = urls.first;
+      setState(() {
+        _clipboardUrl = null;
+        _error = null;
+      });
+    }
+  }
+
   void _cancelFetch() {
     _request++;
+    final lookup = _lookupId;
+    _lookupId = null;
+    if (lookup != null) {
+      unawaited(ref.read(engineProvider).cancel(lookup).catchError((_) {}));
+    }
     setState(() => _fetching = false);
   }
 
-  /// Skip the options sheet: queue straight away with the user's defaults.
-  void _quickDownload() {
-    final url = _url;
-    if (url == null) {
-      _fetch();
-      return;
-    }
+  String? _fileNameFromUrl(String url) {
+    final last = Uri.tryParse(url)
+        ?.pathSegments
+        .where((s) => s.isNotEmpty)
+        .lastOrNull;
+    if (last == null || last.trim().isEmpty) return null;
+    return p.basename(Uri.decodeComponent(last));
+  }
+
+  void _enqueueQuick(String url, MediaMeta meta, DownloadSpec spec) {
     _focus.unfocus();
-    final s = ref.read(settingsProvider);
-    ref.read(downloadManagerProvider.notifier).enqueue(
-          DownloadSpec(
-            url: url,
-            mode: s.defaultMode,
-            quality: s.defaultQuality,
-            audioFormat: s.defaultAudioFormat,
-          ),
-          const MediaMeta(),
-        );
+    ref.read(downloadManagerProvider.notifier).enqueue(spec, meta);
     _controller.clear();
     _dismissedClipboard = url;
     setState(() {
@@ -204,7 +241,69 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     });
     showSnack(context, context.l10n.commonAddedToQueue,
         actionLabel: context.l10n.commonView,
-        onAction: () => ref.read(tabProvider.notifier).go(AppTab.queue));
+        onAction: () => ref.read(tabProvider.notifier).go(AppTab.downloads));
+  }
+
+  /// Skip the options sheet: queue straight away with the user's defaults.
+  void _quickDownload() {
+    final pasted = extractUrls(_controller.text);
+    if (pasted.length > 1) {
+      _openBatch(pasted);
+      return;
+    }
+    final url = _url;
+    if (url == null) {
+      _fetch();
+      return;
+    }
+    final s = ref.read(settingsProvider);
+    if (isMagnet(url)) {
+      final file = magnetFile(url);
+      return _enqueueQuick(
+        url,
+        MediaMeta(title: file.name),
+        DownloadSpec(url: url, kind: DownloadKind.file),
+      );
+    }
+    if (looksLikeFile(url)) {
+      final name = _fileNameFromUrl(url) ?? url;
+      return _enqueueQuick(
+        url,
+        MediaMeta(title: name, uploader: Uri.tryParse(url)?.host),
+        DownloadSpec(url: url, kind: DownloadKind.file),
+      );
+    }
+    _enqueueQuick(
+      url,
+      const MediaMeta(),
+      DownloadSpec(
+        url: url,
+        mode: s.defaultMode,
+        quality: s.defaultQuality,
+        audioFormat: s.defaultAudioFormat,
+      ),
+    );
+  }
+
+  bool _canUpdateEngine(EngineException e) => const {
+        EngineErrorKind.botCheck,
+        EngineErrorKind.formatUnavailable,
+        EngineErrorKind.noMedia,
+        EngineErrorKind.unexpectedOutput,
+        EngineErrorKind.signInRequired,
+        EngineErrorKind.unknown,
+      }.contains(e.kind);
+
+  Future<void> _updateEngineAndRetry() async {
+    setState(() => _updatingEngine = true);
+    final ok = await ref.read(componentsProvider.notifier).updateYtDlp();
+    if (!mounted) return;
+    setState(() => _updatingEngine = false);
+    if (ok) {
+      await _fetch();
+    } else if (mounted) {
+      showSnack(context, context.l10n.downloadsUpdateFailed);
+    }
   }
 
   Future<void> _pickTorrent() async {
@@ -243,19 +342,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     }
     final text = details.rawText ??
         details.files.map((f) => f.path).join(' ');
-    final url = extractUrl(text);
-    if (url == null) {
+    final urls = extractUrls(text);
+    if (urls.isEmpty) {
       showSnack(context, context.l10n.homeDropNotLink);
       return;
     }
-    _controller.text = url;
+    _controller.text = urls.join('\n');
     _fetch();
   }
 
   @override
   Widget build(BuildContext context) {
     ref.listen(incomingUrlProvider, (_, next) {
-      if (next != null) _consumeIncoming();
+      if (next.isNotEmpty) _consumeIncoming();
     });
 
     final theme = Theme.of(context);
@@ -264,7 +363,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < 600;
     final hasText = _controller.text.trim().isNotEmpty;
-    final downloads = ref.watch(historyProvider).length;
+    final downloads = ref.watch(completedDownloadsProvider).length;
     final askForSupport = shouldAskForSupport(
         downloads: downloads,
         askedAt: ref.watch(settingsProvider.select((s) => s.supportAskedAt)));
@@ -345,6 +444,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         message: l.engineError(_error!),
                         details: l.errorDetails(_error!),
                         onRetry: _fetch,
+                        extraAction: _canUpdateEngine(_error!)
+                            ? TextButton.icon(
+                                onPressed: _updatingEngine
+                                    ? null
+                                    : _updateEngineAndRetry,
+                                icon: _updatingEngine
+                                    ? const SizedBox.square(
+                                        dimension: 16,
+                                        child: CircularProgressIndicator(
+                                            strokeWidth: 2))
+                                    : const Icon(Icons.system_update_rounded,
+                                        size: 18),
+                                label: Text(_updatingEngine
+                                    ? l.downloadsUpdatingEngine
+                                    : l.downloadsUpdateAndRetry),
+                                style: TextButton.styleFrom(
+                                    foregroundColor:
+                                        Theme.of(context).colorScheme
+                                            .onErrorContainer),
+                              )
+                            : null,
                       ),
                     ),
             ),
@@ -455,6 +575,8 @@ class _UrlField extends StatelessWidget {
       focusNode: focusNode,
       enabled: enabled,
       autofocus: isDesktop,
+      minLines: 1,
+      maxLines: 3,
       keyboardType: TextInputType.url,
       textInputAction: TextInputAction.go,
       autocorrect: false,

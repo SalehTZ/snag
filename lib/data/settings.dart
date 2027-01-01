@@ -39,6 +39,16 @@ class AppSettings {
     this.ffmpegPath,
     this.updateChannel = UpdateChannel.stable,
     this.autoPaste = true,
+    this.keepInTray = false,
+    this.browserBridgeEnabled = false,
+    this.browserBridgePort = 47653,
+    this.browserBridgeToken,
+    this.scheduleEnabled = false,
+    this.scheduleStart = 1380,
+    this.scheduleStop = 420,
+    this.automationEnabled = false,
+    this.automationPort = 47654,
+    this.automationToken,
     this.extraArgs = '',
     this.setupDone = false,
     this.supportAskedAt = 0,
@@ -90,6 +100,24 @@ class AppSettings {
 
   final bool autoPaste;
 
+  /// Desktop: closing the window hides it to the tray while downloads run.
+  final bool keepInTray;
+
+  /// Desktop: listen on localhost for the Send to Snag browser extension.
+  final bool browserBridgeEnabled;
+  final int browserBridgePort;
+  final String? browserBridgeToken;
+
+  /// Desktop: only download during this daily window (minutes after midnight).
+  final bool scheduleEnabled;
+  final int scheduleStart;
+  final int scheduleStop;
+
+  /// Desktop: loopback API used by the bundled CLI and MCP server.
+  final bool automationEnabled;
+  final int automationPort;
+  final String? automationToken;
+
   /// Free-form yt-dlp arguments appended to every download.
   final String extraArgs;
   final bool setupDone;
@@ -127,6 +155,16 @@ class AppSettings {
     String? Function()? ffmpegPath,
     UpdateChannel? updateChannel,
     bool? autoPaste,
+    bool? keepInTray,
+    bool? browserBridgeEnabled,
+    int? browserBridgePort,
+    String? Function()? browserBridgeToken,
+    bool? scheduleEnabled,
+    int? scheduleStart,
+    int? scheduleStop,
+    bool? automationEnabled,
+    int? automationPort,
+    String? Function()? automationToken,
     String? extraArgs,
     bool? setupDone,
     int? supportAskedAt,
@@ -163,6 +201,18 @@ class AppSettings {
       ffmpegPath: ffmpegPath != null ? ffmpegPath() : this.ffmpegPath,
       updateChannel: updateChannel ?? this.updateChannel,
       autoPaste: autoPaste ?? this.autoPaste,
+      keepInTray: keepInTray ?? this.keepInTray,
+      browserBridgeEnabled: browserBridgeEnabled ?? this.browserBridgeEnabled,
+      browserBridgePort: browserBridgePort ?? this.browserBridgePort,
+      browserBridgeToken:
+          browserBridgeToken != null ? browserBridgeToken() : this.browserBridgeToken,
+      scheduleEnabled: scheduleEnabled ?? this.scheduleEnabled,
+      scheduleStart: scheduleStart ?? this.scheduleStart,
+      scheduleStop: scheduleStop ?? this.scheduleStop,
+      automationEnabled: automationEnabled ?? this.automationEnabled,
+      automationPort: automationPort ?? this.automationPort,
+      automationToken:
+          automationToken != null ? automationToken() : this.automationToken,
       extraArgs: extraArgs ?? this.extraArgs,
       setupDone: setupDone ?? this.setupDone,
       supportAskedAt: supportAskedAt ?? this.supportAskedAt,
@@ -199,6 +249,16 @@ class AppSettings {
         'ffmpegPath': ffmpegPath,
         'updateChannel': updateChannel.name,
         'autoPaste': autoPaste,
+        'keepInTray': keepInTray,
+        'browserBridgeEnabled': browserBridgeEnabled,
+        'browserBridgePort': browserBridgePort,
+        'browserBridgeToken': browserBridgeToken,
+        'scheduleEnabled': scheduleEnabled,
+        'scheduleStart': scheduleStart,
+        'scheduleStop': scheduleStop,
+        'automationEnabled': automationEnabled,
+        'automationPort': automationPort,
+        'automationToken': automationToken,
         'extraArgs': extraArgs,
         'setupDone': setupDone,
         'supportAskedAt': supportAskedAt,
@@ -242,6 +302,19 @@ class AppSettings {
       updateChannel:
           pick(UpdateChannel.values, j['updateChannel'], d.updateChannel),
       autoPaste: j['autoPaste'] as bool? ?? d.autoPaste,
+      keepInTray: j['keepInTray'] as bool? ?? d.keepInTray,
+      browserBridgeEnabled:
+          j['browserBridgeEnabled'] as bool? ?? d.browserBridgeEnabled,
+      browserBridgePort:
+          (j['browserBridgePort'] as int? ?? d.browserBridgePort).clamp(1024, 65535),
+      browserBridgeToken: j['browserBridgeToken'] as String?,
+      scheduleEnabled: j['scheduleEnabled'] as bool? ?? d.scheduleEnabled,
+      scheduleStart: (j['scheduleStart'] as int? ?? d.scheduleStart).clamp(0, 1439),
+      scheduleStop: (j['scheduleStop'] as int? ?? d.scheduleStop).clamp(0, 1439),
+      automationEnabled: j['automationEnabled'] as bool? ?? d.automationEnabled,
+      automationPort:
+          (j['automationPort'] as int? ?? d.automationPort).clamp(1024, 65535),
+      automationToken: j['automationToken'] as String?,
       extraArgs: j['extraArgs'] as String? ?? d.extraArgs,
       setupDone: j['setupDone'] as bool? ?? d.setupDone,
       supportAskedAt: j['supportAskedAt'] as int? ?? d.supportAskedAt,

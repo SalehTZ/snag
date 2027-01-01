@@ -1,0 +1,13 @@
+Snag is a tiny, free and open-source video, audio, torrent and file downloader for Android, Windows, macOS and Linux.
+
+Paste a link, drop it on the window, or share it to Snag from Android. Snag grabs video or audio from over 1,000 sites with yt-dlp, accelerates direct file downloads over multiple connections with aria2, and handles torrent and magnet links in the same queue.
+
+- One box, one button. Paste a link and go.
+- Video up to 4K or clean audio as MP3, M4A, Opus or FLAC.
+- Direct files, archives, installers and disk images.
+- Torrents and magnet links, with file picking and optional keep-sharing.
+- One persistent Downloads list with live speed, ETA, pause/resume, bulk actions and status filters.
+- Subtitles, chapters, metadata, cover art and SponsorBlock.
+- No ads, no tracking, no accounts. Your files never leave your device.
+
+Snag is licensed under GPL-3.0 and powered by yt-dlp, aria2 and FFmpeg.

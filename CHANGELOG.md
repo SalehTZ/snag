@@ -2,6 +2,35 @@
 
 What's new in each Snag release. When a version is tagged, the release workflow puts its section at the top of the GitHub release notes, followed by the download table and checksums. Write for people using Snag: what they can do now, in plain words, one line per paragraph or item (GitHub shows line breaks as they are).
 
+## 0.4.0 - 2027-01-01
+
+A more dependable download manager: one Downloads list that survives restarts, pause and resume everywhere, and checksum-verified engines.
+
+### New
+
+- **One Downloads list.** Queue and Library are now a single, persistent table with live status badges (Downloading, Waiting, Paused, Finishing, Sharing, Downloaded, Failed), search, status filters, sortable columns on desktop, a compact list on phones, and bulk actions for selecting several rows.
+- **Tray and close protection.** Closing Snag while downloads are running asks first, or keeps downloading in the system tray if you turn on "Keep running in the tray" in Settings.
+- **Pause and resume everywhere.** Media downloads pause and pick up where they left off, alongside files and torrents. Pause all and Resume all are in the Downloads header and the tray menu.
+- **Your queue survives restarts.** Active downloads are restored as paused with a one-tap Resume all banner; nothing starts on its own. Completed and failed rows stay in the list until you clear them.
+- **Multi-link paste.** Paste several links at once for a light batch picker, with video/audio options for media links.
+- **Update yt-dlp & retry.** Bot checks and site breakages can be fixed with one tap from the error panel or download details.
+- **Send to Snag browser extension.** A small extension for Chrome, Edge, Brave, Opera and Firefox sends links, videos, audio and pages to Snag over a token-protected local connection. Turn it on in Settings > Browser extension; off by default.
+- **Download schedule.** Settings > Download schedule can limit downloads to a daily time window. Running downloads pause when the window closes and resume when it opens (while Snag is open).
+- **Desktop notifications** for finished and failed downloads, plus an app update check in Settings > About that links straight to the latest GitHub release.
+- **CLI and MCP server.** Settings > Automation (CLI & MCP) turns on a token-protected localhost API; `automation/snag_cli.py` and `automation/snag_mcp.py` let scripts and AI agents add, inspect, wait for, pause, resume and retry downloads. Off by default.
+- **Verified helper binaries.** yt-dlp, ffmpeg, Deno and aria2 downloads are checked against official SHA-256 hashes before they are installed.
+- **Safer torrents and files.** Multi-file torrents open, size and delete correctly as folders; base32 magnet hashes reuse saved metadata; automatic captions are written alongside subtitles.
+
+### Fixed
+
+- Pause and resume no longer bypass the "downloads at a time" limit.
+- Cancelling during startup or metadata lookup no longer gets lost.
+- Quick download now sends magnets and direct file links to aria2 instead of yt-dlp.
+- Nightly yt-dlp is used on the first desktop install when selected.
+- Failed helper downloads clean up their partial files.
+- The app version shown in Settings is correct.
+- Launching Snag again on desktop brings the existing window forward instead of starting a second copy.
+
 ## 0.3.0 - 2026-10-24
 
 More control over torrents and downloads, and a closer look at what each download is doing.

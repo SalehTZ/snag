@@ -1,0 +1,26 @@
+{
+  "version": "{{version}}",
+  "description": "Paste a link. Get the file. Video, audio, torrent and file downloader.",
+  "homepage": "https://salehtz.github.io/snag/",
+  "license": "GPL-3.0-only",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/SalehTZ/snag/releases/download/v{{version}}/snag-windows-x64.zip",
+      "hash": "{{sha256:snag-windows-x64.zip}}"
+    }
+  },
+  "bin": "snag.exe",
+  "shortcuts": [
+    ["snag.exe", "Snag"]
+  ],
+  "checkver": {
+    "github": "https://github.com/SalehTZ/snag"
+  },
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/SalehTZ/snag/releases/download/v$version/snag-windows-x64.zip"
+      }
+    }
+  }
+}

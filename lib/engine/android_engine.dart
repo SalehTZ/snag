@@ -138,8 +138,10 @@ class AndroidEngine extends YtDlpEngine {
       _method.invokeMethod<void>('untrackFile', {'taskId': taskId});
 
   @override
-  Future<void> cancel(String taskId) =>
-      _method.invokeMethod<void>('cancel', {'taskId': taskId});
+  Future<void> cancel(String taskId) async {
+    if (!_tasks.containsKey(taskId)) return;
+    await _method.invokeMethod<void>('cancel', {'taskId': taskId});
+  }
 
   @override
   Future<String?> version(AppSettings settings) async {

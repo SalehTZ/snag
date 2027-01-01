@@ -1,0 +1,39 @@
+# Maintainer: SalehTZ <https://github.com/SalehTZ>
+pkgname=snag-bin
+pkgver={{version}}
+pkgrel=1
+pkgdesc="Paste a link. Get the file. Video, audio, torrent and file downloader."
+arch=('x86_64')
+url="https://salehtz.github.io/snag/"
+license=('GPL-3.0-only')
+depends=('gtk3' 'libx11' 'libxi' 'hicolor-icon-theme')
+provides=('snag')
+conflicts=('snag')
+source=("${pkgname}-${pkgver}.tar.gz::https://github.com/SalehTZ/snag/releases/download/v${pkgver}/snag-linux-x64.tar.gz")
+sha256sums=('{{sha256:snag-linux-x64.tar.gz}}')
+noextract=()
+
+package() {
+  install -d "$pkgdir/opt/snag" "$pkgdir/usr/bin" \
+    "$pkgdir/usr/share/applications" \
+    "$pkgdir/usr/share/icons/hicolor/512x512/apps"
+  cp -a "$srcdir"/. "$pkgdir/opt/snag/"
+  chmod +x "$pkgdir/opt/snag/snag"
+  ln -s /opt/snag/snag "$pkgdir/usr/bin/snag"
+
+  cat > "$pkgdir/usr/share/applications/ir.salehtz.snag.desktop" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=Snag
+Exec=/opt/snag/snag
+Icon=snag
+Terminal=false
+Categories=Network;FileTransfer;
+Comment=Paste a link. Get the file.
+DESKTOP
+
+  if [ -f "$pkgdir/opt/snag/data/flutter_assets/assets/icon/icon.png" ]; then
+    install -Dm644 "$pkgdir/opt/snag/data/flutter_assets/assets/icon/icon.png" \
+      "$pkgdir/usr/share/icons/hicolor/512x512/apps/snag.png"
+  fi
+}

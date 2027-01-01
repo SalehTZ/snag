@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../core/app_info.dart';
 import '../../core/platform_actions.dart';
+import '../../core/theme/motion.dart';
 import '../../core/theme/theme.dart';
 import '../../data/providers.dart';
 import '../../data/settings.dart';
@@ -15,6 +16,9 @@ import '../../engine/models.dart';
 import '../../l10n/l10n.dart';
 import '../../widgets/common.dart';
 import '../templates/templates_screen.dart';
+import 'app_update_card.dart';
+import 'automation_card.dart';
+import 'browser_bridge_card.dart';
 import 'components_section.dart';
 import 'support_card.dart';
 
@@ -192,6 +196,14 @@ class SettingsScreen extends ConsumerWidget {
               value: s.autoPaste,
               onChanged: (v) => set((s) => s.copyWith(autoPaste: v)),
             ),
+            if (isDesktop)
+              SwitchListTile(
+                secondary: const Icon(Icons.picture_in_picture_alt_outlined),
+                title: Text(l.settingsKeepInTray),
+                subtitle: Text(l.settingsKeepInTraySubtitle),
+                value: s.keepInTray,
+                onChanged: (v) => set((s) => s.copyWith(keepInTray: v)),
+              ),
             SwitchListTile(
               secondary: const Icon(Icons.text_format_rounded),
               title: Text(l.settingsPlainNames),
@@ -338,6 +350,95 @@ class SettingsScreen extends ConsumerWidget {
                 onChanged: (v) => set((s) => s.copyWith(useAria2c: v)),
               ),
 
+            // ------------------------------------------------ browser
+            if (isDesktop) ...[
+              SectionHeader(l.settingsBrowserIntegration),
+              const BrowserBridgeCard(),
+            ],
+
+            // ------------------------------------------------ automation
+            if (isDesktop) ...[
+              SectionHeader(l.settingsAutomation),
+              const AutomationApiCard(),
+            ],
+
+            // ------------------------------------------------ schedule
+            if (isDesktop) ...[
+              SectionHeader(l.settingsScheduler),
+              SwitchListTile(
+                secondary: const Icon(Icons.schedule_rounded),
+                title: Text(l.settingsScheduleEnabled),
+                subtitle: Text(l.settingsScheduleSubtitle),
+                value: s.scheduleEnabled,
+                onChanged: (v) => set((x) => x.copyWith(scheduleEnabled: v)),
+              ),
+              AnimatedSize(
+                duration: Motion.of(context, Motion.medium),
+                curve: Motion.spatial,
+                alignment: Alignment.topCenter,
+                child: !s.scheduleEnabled
+                    ? const SizedBox(width: double.infinity)
+                    : Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHigh,
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusMd + 4),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(children: [
+                                Expanded(
+                                  child: _ScheduleTimeButton(
+                                    icon: Icons.play_circle_outline_rounded,
+                                    label: l.settingsScheduleStart,
+                                    value: _clockLabel(context, s.scheduleStart),
+                                    onTap: () async {
+                                      final picked = await showTimePicker(
+                                          context: context,
+                                          initialTime:
+                                              _minutesToTime(s.scheduleStart));
+                                      if (picked == null) return;
+                                      set((x) => x.copyWith(
+                                          scheduleStart: picked.hour * 60 +
+                                              picked.minute));
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: _ScheduleTimeButton(
+                                    icon: Icons.pause_circle_outline_rounded,
+                                    label: l.settingsScheduleStop,
+                                    value: _clockLabel(context, s.scheduleStop),
+                                    onTap: () async {
+                                      final picked = await showTimePicker(
+                                          context: context,
+                                          initialTime:
+                                              _minutesToTime(s.scheduleStop));
+                                      if (picked == null) return;
+                                      set((x) => x.copyWith(
+                                          scheduleStop: picked.hour * 60 +
+                                              picked.minute));
+                                    },
+                                  ),
+                                ),
+                              ]),
+                              const SizedBox(height: 10),
+                              Text(l.settingsScheduleHint,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                      color: scheme.onSurfaceVariant)),
+                            ],
+                          ),
+                        ),
+                      ),
+              ),
+            ],
+
             // ------------------------------------------------ advanced
             SectionHeader(l.settingsPowerTools),
             ListTile(
@@ -364,6 +465,7 @@ class SettingsScreen extends ConsumerWidget {
 
             // ------------------------------------------------ about
             SectionHeader(l.settingsAbout),
+            const AppUpdateCard(),
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               child: SupportCard(),
@@ -639,6 +741,68 @@ class _EnumTile<T> extends StatelessWidget {
         );
         if (picked != null) onChanged(picked.$1);
       },
+    );
+  }
+}
+
+TimeOfDay _minutesToTime(int minutes) =>
+    TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60);
+
+String _clockLabel(BuildContext context, int minutes) =>
+    _minutesToTime(minutes).format(context);
+
+class _ScheduleTimeButton extends StatelessWidget {
+  const _ScheduleTimeButton({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Material(
+      color: scheme.surface.withValues(alpha: 0.78),
+      borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                Icon(icon, size: 16, color: scheme.primary),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelMedium
+                        ?.copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 4),
+              Text(
+                value,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

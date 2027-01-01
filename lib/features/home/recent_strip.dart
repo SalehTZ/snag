@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
-import '../../data/providers.dart';
 import '../../shell.dart';
 import '../../widgets/common.dart';
-import '../library/library_actions.dart';
+import '../downloads/downloads_actions.dart';
+import '../queue/download_manager.dart';
 
 /// The last few downloads, as rows, so Home is useful on the 100th visit too.
 class RecentStrip extends ConsumerWidget {
@@ -13,7 +13,7 @@ class RecentStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final recent = ref.watch(historyProvider).take(3).toList();
+    final recent = ref.watch(completedDownloadsProvider).take(3).toList();
     if (recent.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -24,7 +24,7 @@ class RecentStrip extends ConsumerWidget {
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         ),
         TextButton(
-          onPressed: () => ref.read(tabProvider.notifier).go(AppTab.library),
+          onPressed: () => ref.read(tabProvider.notifier).go(AppTab.downloads),
           child: Text(context.l10n.homeSeeAll),
         ),
       ]),
@@ -45,12 +45,12 @@ class RecentStrip extends ConsumerWidget {
           subtitle: Text(
             [
               if (item.meta.uploader != null) item.meta.uploader!,
-              context.fmt.relative(item.finishedAt),
+              context.fmt.relative(item.finishedAt ?? item.createdAt),
             ].join(' · '),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          onTap: () => LibraryActions.open(context, ref, item),
+          onTap: () => DownloadsActions.open(context, ref, item),
         ),
     ]);
   }

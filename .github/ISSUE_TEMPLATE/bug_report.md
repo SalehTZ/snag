@@ -8,7 +8,7 @@ labels: bug
 
 **Link you tried** (if you can share it)
 
-**Platform and version** (e.g. Android 15, Snag 0.1.0, yt-dlp 2026.08.19 from Settings > Components)
+**Platform and version** (e.g. Android 15, Snag 0.4.0, yt-dlp 2026.08.19 from Settings > Components)
 
 **Log** (open the failed download in the queue, choose "Show details", then "Copy log")
 ```

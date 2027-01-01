@@ -60,8 +60,12 @@ class JsonListStore<T> {
 
   void save(List<T> items) {
     _latest = items;
-    _pending?.cancel();
-    _pending = Timer(const Duration(milliseconds: 300), flush);
+    // Keep the first timer: a continuous stream of updates still flushes
+    // every 300 ms instead of postponing the save forever.
+    _pending ??= Timer(const Duration(milliseconds: 300), () {
+      _pending = null;
+      flush();
+    });
   }
 
   Future<void> flush() async {

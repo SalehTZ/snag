@@ -145,12 +145,16 @@ class ErrorPanel extends StatefulWidget {
     required this.message,
     this.details,
     this.onRetry,
+    this.extraAction,
     this.compact = false,
   });
 
   final String message;
   final String? details;
   final VoidCallback? onRetry;
+
+  /// Optional secondary action rendered next to Retry (e.g. update engine).
+  final Widget? extraAction;
   final bool compact;
 
   @override
@@ -184,10 +188,10 @@ class _ErrorPanelState extends State<ErrorPanel> {
             ),
           ),
         ]),
-        if (hasDetails || widget.onRetry != null)
+        if (hasDetails || widget.onRetry != null || widget.extraAction != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Wrap(spacing: 4, children: [
+            child: Wrap(spacing: 4, runSpacing: 4, children: [
               if (widget.onRetry != null)
                 TextButton.icon(
                   onPressed: widget.onRetry,
@@ -196,6 +200,7 @@ class _ErrorPanelState extends State<ErrorPanel> {
                   style: TextButton.styleFrom(
                       foregroundColor: scheme.onErrorContainer),
                 ),
+              if (widget.extraAction != null) widget.extraAction!,
               if (hasDetails)
                 TextButton.icon(
                   onPressed: () => setState(() => _open = !_open),

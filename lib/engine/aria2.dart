@@ -27,6 +27,7 @@ class Aria2 {
   String _secret = '';
   final _gids = <String, String>{};
   final _cancelled = <String>{};
+  final _pauseRequested = <String>{};
   final _probes = <String, String>{};
   final _seeding = ValueNotifier(const <String, String>{});
 
@@ -46,7 +47,7 @@ class Aria2 {
     required String outputDir,
     required String taskId,
   }) async* {
-    _cancelled.remove(taskId);
+    if (_cancelled.remove(taskId)) throw const CancelledException();
     final connections = spec.connections ?? settings.connections;
     var gid = await _add(settings, spec.url, {
       'dir': outputDir,
@@ -61,7 +62,13 @@ class Aria2 {
       if (spec.files case final files?) 'select-file': files.join(','),
     });
     _gids[taskId] = gid;
-    if (_cancelled.contains(taskId)) await cancel(taskId);
+    if (_cancelled.remove(taskId)) {
+      await _tryCall(settings, 'aria2.forceRemove', [gid]);
+      throw const CancelledException();
+    }
+    if (_pauseRequested.remove(taskId)) {
+      await _tryCall(settings, 'aria2.forcePause', [gid]);
+    }
 
     String? path;
     var files = const <String>[];
@@ -118,6 +125,8 @@ class Aria2 {
       }
     } finally {
       _gids.remove(taskId);
+      _pauseRequested.remove(taskId);
+      _cancelled.remove(taskId);
       unawaited(_engine.untrackFile(taskId));
       if (!_seeding.value.containsValue(gid)) {
         unawaited(_tryCall(settings, 'aria2.removeDownloadResult', [gid]));
@@ -229,11 +238,10 @@ class Aria2 {
 
   /// The .torrent aria2 saved while [torrentFiles] read a magnet.
   static Future<List<int>?> _savedMetadata(String url) async {
-    if (!isMagnet(url)) return null;
-    final hash = Uri.tryParse(url)?.queryParameters['xt']?.split(':').last;
-    if (hash == null || hash.length != 40) return null;
+    final hash = btihHex(url);
+    if (hash == null) return null;
     try {
-      return await File(p.join(await _metadataDir(), '${hash.toLowerCase()}.torrent'))
+      return await File(p.join(await _metadataDir(), '$hash.torrent'))
           .readAsBytes();
     } catch (_) {
       return null;
@@ -317,9 +325,36 @@ class Aria2 {
     }
   }
 
-  Future<void> pause(String taskId) => _onGid(taskId, 'aria2.forcePause');
+  /// Applies a new speed limit to downloads already in progress; future
+  /// downloads pick it up from the settings. Null or empty means unlimited.
+  Future<void> setSpeedLimit(String? limit) async {
+    final endpoint = _endpoint;
+    if (endpoint == null) return;
+    final value = (limit == null || limit.trim().isEmpty) ? '0' : limit.trim();
+    final gids = <String>{..._gids.values, ..._seeding.value.values};
+    final uri = await endpoint;
+    for (final gid in gids) {
+      try {
+        await _post(uri, 'aria2.changeOption', [
+          gid,
+          {'max-download-limit': value},
+        ]);
+      } catch (_) {}
+    }
+  }
 
-  Future<void> resume(String taskId) => _onGid(taskId, 'aria2.unpause');
+  Future<void> pause(String taskId) async {
+    if (!_gids.containsKey(taskId)) {
+      _pauseRequested.add(taskId);
+      return;
+    }
+    await _onGid(taskId, 'aria2.forcePause');
+  }
+
+  Future<void> resume(String taskId) async {
+    _pauseRequested.remove(taskId);
+    await _onGid(taskId, 'aria2.unpause');
+  }
 
   Future<void> cancel(String taskId) async {
     // Not added yet: download() removes it as soon as it has a gid.
@@ -379,6 +414,23 @@ class Aria2 {
   }
 
   Future<Uri> _start(AppSettings settings) async {
+    Object? lastError;
+    // The kernel can hand the chosen port to another process between our
+    // bind/close and aria2c binding it; retry with a fresh port.
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        return await _startOnce(settings);
+      } catch (e) {
+        lastError = e;
+        _endpoint = null;
+      }
+    }
+    throw lastError is EngineException
+        ? lastError
+        : EngineException(EngineErrorKind.engineStart, raw: '$lastError');
+  }
+
+  Future<Uri> _startOnce(AppSettings settings) async {
     try {
       final socket = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
       final port = socket.port;
@@ -610,6 +662,49 @@ List<bool> bitfield(String? hex, int count) {
     }
   }
   return List.generate(count, (i) => i < bits.length && bits[i]);
+}
+
+/// The 40-char lowercase hex info hash of a magnet's `xt=urn:btih:...`,
+/// accepting both hex and RFC 4648 base32 representations.
+String? btihHex(String? magnet) {
+  if (magnet == null || !isMagnet(magnet)) return null;
+  final values = Uri.tryParse(magnet)?.queryParametersAll['xt'] ?? const [];
+  for (final value in values) {
+    final lower = value.toLowerCase();
+    if (!lower.startsWith('urn:btih:')) continue;
+    final hash = value.substring('urn:btih:'.length).trim();
+    if (hash.length == 40 && RegExp(r'^[0-9a-fA-F]{40}$').hasMatch(hash)) {
+      return hash.toLowerCase();
+    }
+    if (hash.length == 32) {
+      final decoded = decodeBase32(hash);
+      if (decoded != null) return decoded;
+    }
+  }
+  return null;
+}
+
+/// Decodes RFC 4648 base32 (case-insensitive, optional padding) to lowercase
+/// hex bytes. Null when the text isn't valid base32.
+String? decodeBase32(String input) {
+  final clean = input.toUpperCase().replaceAll('=', '');
+  if (clean.isEmpty) return null;
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  var buffer = 0;
+  var bits = 0;
+  final bytes = <int>[];
+  for (final char in clean.split('')) {
+    final v = alphabet.indexOf(char);
+    if (v < 0) return null;
+    buffer = (buffer << 5) | v;
+    bits += 5;
+    if (bits >= 8) {
+      bits -= 8;
+      bytes.add((buffer >> bits) & 0xff);
+    }
+  }
+  if (bytes.isEmpty) return null;
+  return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 }
 
 /// aria2's exit codes (see its manual, "EXIT STATUS") in Snag's terms.

@@ -6,6 +6,9 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/automation_api.dart';
+import '../core/browser_bridge.dart';
+import '../core/update_checker.dart';
 import '../engine/android_engine.dart';
 import '../engine/aria2.dart';
 import '../engine/binary_manager.dart';
@@ -16,46 +19,86 @@ import 'records.dart';
 import 'settings.dart';
 
 /// Everything loaded from disk before the first frame, so the UI never
-/// flashes an empty library or default theme.
+/// flashes an empty downloads list or default theme.
 class Bootstrap {
   Bootstrap({
     required this.prefs,
-    required this.historyStore,
-    required this.history,
+    required this.taskStore,
+    required this.tasks,
     required this.templateStore,
     required this.templates,
     this.systemAccent,
   });
 
   final SharedPreferences prefs;
-  final JsonListStore<HistoryItem> historyStore;
-  final List<HistoryItem> history;
+  final JsonListStore<DownloadTask> taskStore;
+  final List<DownloadTask> tasks;
   final JsonListStore<CommandTemplate> templateStore;
   final List<CommandTemplate> templates;
 
   /// Wallpaper (Android 12+) or OS accent (desktop) color, if any.
   final Color? systemAccent;
 
+  static const _historyMigratedKey = 'historyMigrated';
+
   static Future<Bootstrap> load() async {
     final prefs = await SharedPreferences.getInstance();
-    final historyStore = await JsonListStore.open<HistoryItem>('history',
-        decode: HistoryItem.fromJson, encode: (h) => h.toJson());
+    final taskStore = await JsonListStore.open<DownloadTask>(
+      'downloads',
+      decode: DownloadTask.fromJson,
+      encode: (t) => t.toJson(),
+    );
     final templateStore = await JsonListStore.open<CommandTemplate>(
         'templates',
         decode: CommandTemplate.fromJson,
         encode: (t) => t.toJson());
-    final history = await historyStore.load();
+    var tasks = await taskStore.load();
+
+    // One-time import of the old Library history into the unified Downloads
+    // list. Remember that it happened so deleted rows never come back.
+    if (!(prefs.getBool(_historyMigratedKey) ?? false)) {
+      final historyStore = await JsonListStore.open<HistoryItem>('history',
+          decode: HistoryItem.fromJson, encode: (h) => h.toJson());
+      final legacy = await historyStore.load();
+      final known = {for (final t in tasks) t.id};
+      final imported = <DownloadTask>[
+        for (final h in legacy)
+          if (known.add(h.id))
+            DownloadTask(
+              id: h.id,
+              spec: h.spec,
+              meta: h.meta,
+              createdAt: h.finishedAt,
+              status: TaskStatus.completed,
+              filePath: h.filePath,
+              finishedAt: h.finishedAt,
+              fileSize: h.fileSize,
+            ),
+      ];
+      if (imported.isNotEmpty) {
+        tasks = [...tasks, ...imported];
+        taskStore.save(tasks);
+        await taskStore.flush();
+      }
+      await prefs.setBool(_historyMigratedKey, true);
+    }
+
     var templates = await templateStore.load();
     if (templates.isEmpty && !prefs.containsKey(_templatesSeededKey)) {
       templates = [...CommandTemplate.defaults];
       templateStore.save(templates);
       await prefs.setBool(_templatesSeededKey, true);
     }
+    final restored = restorePausedTasks(tasks);
+    if (tasks.any((t) => t.isActive)) {
+      taskStore.save(restored);
+      await taskStore.flush();
+    }
     return Bootstrap(
       systemAccent: await _systemAccent(),
       prefs: prefs,
-      historyStore: historyStore,
-      history: history,
+      taskStore: taskStore,
+      tasks: restored,
       templateStore: templateStore,
       templates: templates,
     );
@@ -73,6 +116,21 @@ class Bootstrap {
     }
   }
 }
+
+/// Rows that were still active when the app last closed become paused; nothing
+/// starts by itself on launch. Finished rows are left as they were.
+List<DownloadTask> restorePausedTasks(Iterable<DownloadTask> tasks) => [
+      for (final t in tasks)
+        if (t.isActive)
+          t.copyWith(
+            status: TaskStatus.paused,
+            stage: () => null,
+            restored: true,
+            pausedBySchedule: false,
+          )
+        else
+          t,
+    ];
 
 final bootstrapProvider =
     Provider<Bootstrap>((ref) => throw UnimplementedError('override in main'));
@@ -122,31 +180,21 @@ final aria2Provider = Provider<Aria2>((ref) {
   return aria2;
 });
 
-// ------------------------------------------------------------------ history
+final browserBridgeProvider = Provider<BrowserBridge>((ref) {
+  final bridge = BrowserBridge();
+  ref.onDispose(() {
+    bridge.stop();
+  });
+  return bridge;
+});
 
-class HistoryNotifier extends Notifier<List<HistoryItem>> {
-  @override
-  List<HistoryItem> build() => ref.read(bootstrapProvider).history;
-
-  void _commit(List<HistoryItem> items) {
-    state = items;
-    ref.read(bootstrapProvider).historyStore.save(items);
-  }
-
-  void add(HistoryItem item) => _commit([item, ...state]);
-
-  void remove(String id) => _commit(state.where((h) => h.id != id).toList());
-
-  void removeWhere(bool Function(HistoryItem h) test) =>
-      _commit(state.where((h) => !test(h)).toList());
-
-  /// Puts entries back (undo), newest first, next to anything added since.
-  void restore(List<HistoryItem> items) => _commit([...state, ...items]
-    ..sort((a, b) => b.finishedAt.compareTo(a.finishedAt)));
-}
-
-final historyProvider =
-    NotifierProvider<HistoryNotifier, List<HistoryItem>>(HistoryNotifier.new);
+final automationApiProvider = Provider<AutomationApi>((ref) {
+  final api = AutomationApi();
+  ref.onDispose(() {
+    api.stop();
+  });
+  return api;
+});
 
 // ------------------------------------------------------------------ templates
 
@@ -172,3 +220,8 @@ class TemplatesNotifier extends Notifier<List<CommandTemplate>> {
 final templatesProvider =
     NotifierProvider<TemplatesNotifier, List<CommandTemplate>>(
         TemplatesNotifier.new);
+
+/// Latest GitHub release of Snag, fetched when the Settings screen asks.
+final appUpdateProvider = FutureProvider<AppUpdate>((ref) async {
+  return checkForAppUpdate();
+});

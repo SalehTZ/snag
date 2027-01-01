@@ -23,13 +23,15 @@ DOWNLOADS = [
     ("Android, most phones", "snag-android-arm64-v8a.apk"),
     ("Android, older phones", "snag-android-armeabi-v7a.apk"),
     ("Android, x86_64 (emulators, some Chromebooks)", "snag-android-x86_64.apk"),
-    ("Windows 10 or 11 (unzip, run `snag.exe`)", "snag-windows-x64.zip"),
+    ("Windows 10 or 11 (installer, no admin needed)", "snag-windows-x64-setup.exe"),
+    ("Windows 10 or 11 (portable zip, run `snag.exe`)", "snag-windows-x64.zip"),
     ("macOS, Apple silicon or Intel", "snag-macos.dmg"),
     ("macOS, as a zip", "snag-macos.zip"),
     ("Linux, any distribution (`chmod +x`, then run it)", "snag-linux-x64.AppImage"),
     ("Debian, Ubuntu, Mint", "snag-linux-x64.deb"),
     ("Fedora, openSUSE", "snag-linux-x64.rpm"),
     ("Linux, plain bundle (extract, run `./snag`)", "snag-linux-x64.tar.gz"),
+    ("Browser extension (Chrome, Edge, Brave, Opera; unzip/load unpacked or Chrome Web Store)", "snag-browser-extension.zip"),
 ]
 
 

@@ -57,9 +57,10 @@ Most downloaders are either a terminal command or a page full of ads. Snag is th
 - **Whole playlists.** Choose exactly which items to grab with select all/none.
 
 ### 🛠️ Power tools when you want them
-- **A real queue & library.** Live speed, ETA and size; cancel, pause/resume, retry, configurable parallel downloads, and a searchable local library to open or locate everything you've grabbed.
+- **One persistent Downloads list.** Live status, speed, ETA and size; pause/resume everything including media, bulk selection, search, filters, retry, configurable parallel downloads, and a tray icon that keeps things going. Interrupted downloads resume after a restart.
 - **Nice extras.** Embedded metadata, cover art, chapters and subtitles. **SponsorBlock** can automatically mark or cut sponsor segments.
-- **Full engine control.** Exact format picker, saved **command templates** with raw `yt-dlp` flags, extra arguments, cookies (from a file or straight from your browser), proxy, speed limits, and multi-connection `aria2c` acceleration.
+- **Browser & automation.** Send links, videos and pages from your browser with the **Send to Snag** extension, keep downloads inside a daily schedule, and drive Snag from scripts or AI agents with the bundled [CLI and MCP server](automation/README.md).
+- **Full engine control.** Exact format picker, saved **command templates** with raw `yt-dlp` flags, extra arguments, cookies (from a file or straight from your browser), proxy, quick speed limits, verified yt-dlp/ffmpeg/aria2/Deno downloads, and multi-connection `aria2c` acceleration.
 
 ### 🎨 Crafted with care
 - **Material 3 Expressive design.** Wallpaper or accent colors, light/dark themes and springy motion that respects reduced-motion settings.
@@ -73,7 +74,7 @@ Grab the latest build from **[Releases](https://github.com/SalehTZ/snag/releases
 | Platform | Direct Download (Latest) | Notes |
 |---|---|---|
 | **Android** | [`snag-android-arm64-v8a.apk`](https://github.com/SalehTZ/snag/releases/latest/download/snag-android-arm64-v8a.apk) (most phones)<br>[`snag-android-armeabi-v7a.apk`](https://github.com/SalehTZ/snag/releases/latest/download/snag-android-armeabi-v7a.apk) (older 32-bit) | Or **[add Snag to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22ir.salehtz.snag%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FSalehTZ%2Fsnag%22%2C%22author%22%3A%22SalehTZ%22%2C%22name%22%3A%22Snag%22%7D)** for automatic updates straight from GitHub Releases. |
-| **Windows** | [`snag-windows-x64.zip`](https://github.com/SalehTZ/snag/releases/latest/download/snag-windows-x64.zip) | Unzip and run `snag.exe`. |
+| **Windows** | [`snag-windows-x64-setup.exe`](https://github.com/SalehTZ/snag/releases/latest/download/snag-windows-x64-setup.exe) · [`snag-windows-x64.zip`](https://github.com/SalehTZ/snag/releases/latest/download/snag-windows-x64.zip) | Run the installer (no admin needed) or unzip and run `snag.exe`. |
 | **macOS** | [`snag-macos.dmg`](https://github.com/SalehTZ/snag/releases/latest/download/snag-macos.dmg) · [`snag-macos.zip`](https://github.com/SalehTZ/snag/releases/latest/download/snag-macos.zip) | Drag Snag into Applications. It isn't notarized yet, so the first time, open it once, then go to **System Settings > Privacy & Security** and click **Open Anyway** (or run `xattr -cr /Applications/Snag.app`). |
 | **Linux** | [`AppImage`](https://github.com/SalehTZ/snag/releases/latest/download/snag-linux-x64.AppImage) · [`.deb`](https://github.com/SalehTZ/snag/releases/latest/download/snag-linux-x64.deb) · [`.rpm`](https://github.com/SalehTZ/snag/releases/latest/download/snag-linux-x64.rpm) · [`.tar.gz`](https://github.com/SalehTZ/snag/releases/latest/download/snag-linux-x64.tar.gz) | `chmod +x` the AppImage and run it on any distro. Use `.deb` (Debian, Ubuntu, Mint) or `.rpm` (Fedora, openSUSE) for your package manager, or extract the `.tar.gz` bundle and run `./snag`. |
 
@@ -131,7 +132,7 @@ You can also help for free:
 
 ## Build it yourself
 
-You need [Flutter](https://docs.flutter.dev/get-started/install) 3.47 or newer.
+You need [Flutter](https://docs.flutter.dev/get-started/install) 3.50 or newer.
 
 ```bash
 git clone [https://github.com/SalehTZ/snag.git](https://github.com/SalehTZ/snag.git)
@@ -173,7 +174,9 @@ The trick that keeps it small: Snag asks yt-dlp to print **machine-readable prog
 | Path | What lives there |
 |---|---|
 | `lib/engine/` | yt-dlp & aria2 args, output parsing, desktop/Android engines, binary manager |
-| `lib/features/` | Home, download sheet, queue, library, settings, templates, first-run setup |
+| `lib/features/` | Home, download sheet, Downloads, settings, templates, first-run setup |
+| `extension/` | Send to Snag browser extension |
+| `automation/` | CLI and MCP server for local automation |
 | `lib/core/theme/` | Material 3 Expressive theme and spring motion |
 | `lib/l10n/` | Translations (`app_<locale>.arb`) and locale-aware formatting |
 | `android/app/src/main/kotlin/` | `YtDlpBridge`, `DownloadService`, share intent |
