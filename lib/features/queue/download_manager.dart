@@ -23,7 +23,11 @@ class DownloadManager extends Notifier<List<DownloadTask>> {
   final _lastEmit = <String, DateTime>{};
   final _attempts = <String, int>{};
   final _stopping = <String, Future<void>>{};
+  final _retryTimers = <String, Timer>{};
   final _rng = Random();
+
+  /// Base delay for automatic retries of transient failures.
+  static Duration autoRetryBase = const Duration(seconds: 5);
   bool _bulkPausing = false;
 
   @override
@@ -32,6 +36,10 @@ class DownloadManager extends Notifier<List<DownloadTask>> {
       for (final s in _subs.values) {
         s.cancel();
       }
+      for (final timer in _retryTimers.values) {
+        timer.cancel();
+      }
+      _retryTimers.clear();
     });
     // Raising the concurrency limit should start waiting downloads at once.
     ref.listen(settingsProvider.select((s) => s.concurrency), (_, _) => _pump());
@@ -74,6 +82,7 @@ class DownloadManager extends Notifier<List<DownloadTask>> {
     final task = _find(id);
     if (task == null || task.isFinished) return;
     final hadStream = _subs.containsKey(id);
+    _retryTimers.remove(id)?.cancel();
     _patch(id, (t) => t.copyWith(
         status: TaskStatus.cancelled,
         stage: () => null,
@@ -85,6 +94,9 @@ class DownloadManager extends Notifier<List<DownloadTask>> {
       } else {
         _stopping[id] = _engine.cancel(id).catchError((_) {});
       }
+    } else {
+      // Invalidate a _start() that is still awaiting its output folder.
+      _attempts[id] = (_attempts[id] ?? 0) + 1;
     }
     _pump();
   }
@@ -228,7 +240,32 @@ class DownloadManager extends Notifier<List<DownloadTask>> {
         task.status != TaskStatus.cancelled) {
       return;
     }
+    _retryTimers.remove(id)?.cancel();
     _resetForRetry(task);
+    _pump();
+  }
+
+  /// Turns a failed media row into a direct file download (e.g. when yt-dlp
+  /// says the link is not a supported video page but the URL is a file).
+  void tryAsFile(String id) {
+    final task = _find(id);
+    if (task == null || task.status != TaskStatus.failed) return;
+    _retryTimers.remove(id)?.cancel();
+    final spec = DownloadSpec(
+      url: task.spec.url,
+      kind: DownloadKind.file,
+      connections: task.spec.connections,
+    );
+    _patch(
+      id,
+      (t) => DownloadTask(
+        id: t.id,
+        spec: spec,
+        meta: t.meta,
+        createdAt: t.createdAt,
+        status: TaskStatus.queued,
+      ),
+    );
     _pump();
   }
 
@@ -265,6 +302,7 @@ class DownloadManager extends Notifier<List<DownloadTask>> {
       }
     }
     _attempts[id] = (_attempts[id] ?? 0) + 1;
+    _retryTimers.remove(id)?.cancel();
     unawaited(_subs.remove(id)?.cancel());
     _lastEmit.remove(id);
     _setTasks(state.where((t) => t.id != id).toList());
@@ -322,6 +360,10 @@ class DownloadManager extends Notifier<List<DownloadTask>> {
   /// cleanly (keeping `.part` files) and flushes the store. Used when the
   /// user chooses "Quit anyway" while downloads are running.
   Future<void> prepareForExit() async {
+    for (final timer in _retryTimers.values) {
+      timer.cancel();
+    }
+    _retryTimers.clear();
     final active = [
       for (final t in state)
         if (t.isActive)
@@ -379,6 +421,7 @@ class DownloadManager extends Notifier<List<DownloadTask>> {
         fileSize: null,
         restored: false,
         pausedBySchedule: false,
+        autoRetries: 0,
       );
 
   void _resetForRetry(DownloadTask task) {
@@ -457,7 +500,7 @@ class DownloadManager extends Notifier<List<DownloadTask>> {
         await stopping;
       } catch (_) {}
     }
-    if (_attempts[id] != attempt) return;
+    if (!ref.mounted || _attempts[id] != attempt) return;
 
     final previous = _subs.remove(id);
     unawaited(previous?.cancel());
@@ -467,9 +510,10 @@ class DownloadManager extends Notifier<List<DownloadTask>> {
     try {
       outputDir =
           task.outputDir ?? settings.downloadDir ?? await _engine.defaultDownloadDir();
+      if (!ref.mounted) return;
       await Directory(outputDir).create(recursive: true);
     } catch (e) {
-      if (_attempts[id] != attempt) return;
+      if (!ref.mounted || _attempts[id] != attempt) return;
       _fail(
           id,
           EngineException(EngineErrorKind.folderNotWritable,
@@ -477,7 +521,7 @@ class DownloadManager extends Notifier<List<DownloadTask>> {
       _pump();
       return;
     }
-    if (_attempts[id] != attempt) return;
+    if (!ref.mounted || _attempts[id] != attempt) return;
     var current = _find(id);
     if (current == null || current.status != TaskStatus.running) return;
     if (current.outputDir != outputDir) {
@@ -569,6 +613,11 @@ class DownloadManager extends Notifier<List<DownloadTask>> {
     }
   }
 
+  static const _maxAutoRetries = 3;
+
+  static bool _isTransient(EngineErrorKind kind) =>
+      kind == EngineErrorKind.network || kind == EngineErrorKind.rateLimited;
+
   void _handleError(String id, Object e) {
     final task = _find(id);
     if (task == null) return;
@@ -578,12 +627,42 @@ class DownloadManager extends Notifier<List<DownloadTask>> {
     if (e is CancelledException) {
       _patch(id, (t) =>
           t.copyWith(status: TaskStatus.cancelled, stage: () => null));
+      return;
+    }
+    final ex = e is EngineException
+        ? e
+        : EngineException(EngineErrorKind.unknown,
+            raw: '$e', details: task.log.join('\n'));
+    if (_isTransient(ex.kind) && task.autoRetries < _maxAutoRetries) {
+      final next = task.autoRetries + 1;
+      _fail(id, e, autoRetries: next);
+      _scheduleAutoRetry(id, next);
     } else {
       _fail(id, e);
     }
   }
 
-  void _fail(String id, Object e) {
+  void _scheduleAutoRetry(String id, int retryNumber) {
+    _retryTimers.remove(id)?.cancel();
+    final multiplier = retryNumber <= 1 ? 1 : (retryNumber == 2 ? 3 : 9);
+    _retryTimers[id] = Timer(autoRetryBase * multiplier, () {
+      _retryTimers.remove(id);
+      if (!ref.mounted) return;
+      final task = _find(id);
+      if (task == null || task.status != TaskStatus.failed) return;
+      _patch(
+          id,
+          (t) => t.copyWith(
+                status: TaskStatus.queued,
+                failure: () => null,
+                stage: () => null,
+                restored: false,
+              ));
+      _pump();
+    });
+  }
+
+  void _fail(String id, Object e, {int? autoRetries}) {
     final task = _find(id);
     if (task == null) return;
     final ex = e is EngineException
@@ -596,6 +675,7 @@ class DownloadManager extends Notifier<List<DownloadTask>> {
               status: TaskStatus.failed,
               stage: () => null,
               failure: () => ex,
+              autoRetries: autoRetries,
             ));
   }
 

@@ -476,6 +476,60 @@ void main() {
           reason: 'scheduled row to finish');
     });
 
+    test('transient network failures retry automatically with backoff',
+        () async {
+      final oldBase = DownloadManager.autoRetryBase;
+      DownloadManager.autoRetryBase = const Duration(milliseconds: 10);
+      addTearDown(() => DownloadManager.autoRetryBase = oldBase);
+      await setup();
+      manager.enqueue(_media, const MediaMeta(title: 'Retry'));
+      await _waitFor(() => engine.started.length == 1,
+          reason: 'initial attempt');
+      final id = container.read(downloadManagerProvider).single.id;
+      engine.controllers[id]!.addError(EngineException(EngineErrorKind.network));
+      await _waitFor(
+          () => container.read(downloadManagerProvider).single.autoRetries == 1,
+          reason: 'failure to be recorded');
+      expect(container.read(downloadManagerProvider).single.status,
+          TaskStatus.failed);
+      await _waitFor(() => engine.started.length == 2,
+          reason: 'automatic retry to start');
+      var task = container.read(downloadManagerProvider).single;
+      expect(task.status, TaskStatus.running);
+      expect(task.failure, isNull);
+      expect(task.autoRetries, 1);
+      await engine.controllers.remove(id)!.close();
+      await _waitFor(
+          () => container.read(downloadManagerProvider).single.status ==
+              TaskStatus.completed,
+          reason: 'retry to finish');
+      task = container.read(downloadManagerProvider).single;
+      expect(task.status, TaskStatus.completed);
+    });
+
+    test('tryAsFile turns a failed media row into a file download', () async {
+      final failed = DownloadTask(
+        id: 'bad',
+        spec: _media,
+        meta: const MediaMeta(title: 'Direct link'),
+        createdAt: DateTime(2026, 1, 1),
+        status: TaskStatus.failed,
+        failure: EngineException(EngineErrorKind.unsupportedUrl),
+      );
+      await setup(tasks: [failed]);
+      manager.tryAsFile('bad');
+      var task = container.read(downloadManagerProvider).single;
+      expect(task.spec.kind, DownloadKind.file);
+      expect(task.status, TaskStatus.running);
+      expect(task.failure, isNull);
+      expect(task.spec.url, _media.url);
+      manager.cancel('bad');
+      await _waitFor(
+          () => container.read(downloadManagerProvider).single.status ==
+              TaskStatus.cancelled,
+          reason: 'converted row to cancel');
+    });
+
     test('setSpeedLimit updates the setting for current and future rows',
         () async {
       await setup(concurrency: 1);

@@ -938,5 +938,6 @@
   "settingsAutomationEnabled": "Local automation API",
   "settingsAutomationEnabledSubtitle": "Let the bundled CLI, scripts and AI agents add and control downloads",
   "settingsAutomationToken": "API token",
-  "settingsAutomationHint": "Use automation/snag_cli.py or automation/snag_mcp.py with this port and token. Snag listens on localhost only and the API stays off until you turn it on."
+  "settingsAutomationHint": "Use automation/snag_cli.py or automation/snag_mcp.py with this port and token. Snag listens on localhost only and the API stays off until you turn it on.",
+  "downloadsTryAsFile": "Try as file download"
 }

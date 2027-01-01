@@ -2,6 +2,12 @@
 
 What's new in each Snag release. When a version is tagged, the release workflow puts its section at the top of the GitHub release notes, followed by the download table and checksums. Write for people using Snag: what they can do now, in plain words, one line per paragraph or item (GitHub shows line breaks as they are).
 
+## Unreleased
+
+- **Automatic retry for flaky connections.** Transient network and rate-limit failures retry on their own with backoff (up to three attempts), resuming partial downloads.
+- **Try as file download.** When a media link turns out to be a direct file (or yt-dlp does not support the page), the failed row offers a one-tap conversion to an aria2 file download.
+- **F-Droid clarification:** Android distribution targets IzzyOnDroid; F-Droid main is not a target because Snag bundles yt-dlp and the youtubedl-android bridge.
+
 ## 0.4.0 - 2027-01-01
 
 A more dependable download manager: one Downloads list that survives restarts, pause and resume everywhere, and checksum-verified engines.

@@ -423,5 +423,6 @@
   "settingsAutomationEnabled": "API محلی خودکارسازی",
   "settingsAutomationEnabledSubtitle": "اجازه دهید CLI، اسکریپت‌ها و عامل‌های هوش مصنوعی دانلودها را اضافه و کنترل کنند",
   "settingsAutomationToken": "کد API",
-  "settingsAutomationHint": "از automation/snag_cli.py یا automation/snag_mcp.py با این درگاه و کد استفاده کنید. Snag فقط روی localhost گوش می‌دهد و API تا وقتی روشنش نکنید خاموش است."
+  "settingsAutomationHint": "از automation/snag_cli.py یا automation/snag_mcp.py با این درگاه و کد استفاده کنید. Snag فقط روی localhost گوش می‌دهد و API تا وقتی روشنش نکنید خاموش است.",
+  "downloadsTryAsFile": "امتحان به‌عنوان دانلود فایل"
 }

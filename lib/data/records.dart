@@ -119,6 +119,7 @@ class DownloadTask {
     this.fileSize,
     this.restored = false,
     this.pausedBySchedule = false,
+    this.autoRetries = 0,
   });
 
   final String id;
@@ -148,6 +149,9 @@ class DownloadTask {
   /// Paused because the download schedule's window is closed.
   final bool pausedBySchedule;
 
+  /// Automatic retries already scheduled for a transient network failure.
+  final int autoRetries;
+
   String get title => meta.title ?? spec.url;
   bool get isActive =>
       status == TaskStatus.queued ||
@@ -172,6 +176,7 @@ class DownloadTask {
     Object? fileSize = _unset,
     bool? restored,
     bool? pausedBySchedule,
+    int? autoRetries,
   }) {
     return DownloadTask(
       id: id,
@@ -191,6 +196,7 @@ class DownloadTask {
       fileSize: identical(fileSize, _unset) ? this.fileSize : fileSize as int?,
       restored: restored ?? this.restored,
       pausedBySchedule: pausedBySchedule ?? this.pausedBySchedule,
+      autoRetries: autoRetries ?? this.autoRetries,
     );
   }
 
@@ -210,6 +216,7 @@ class DownloadTask {
         'fileSize': fileSize,
         'restored': restored,
         'pausedBySchedule': pausedBySchedule,
+        'autoRetries': autoRetries,
       };
 
   factory DownloadTask.fromJson(Map<String, dynamic> j) => DownloadTask(
@@ -242,5 +249,6 @@ class DownloadTask {
         fileSize: j['fileSize'] as int?,
         restored: j['restored'] as bool? ?? false,
         pausedBySchedule: j['pausedBySchedule'] as bool? ?? false,
+        autoRetries: j['autoRetries'] as int? ?? 0,
       );
 }

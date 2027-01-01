@@ -1643,6 +1643,13 @@ class _TaskDetails extends ConsumerStatefulWidget {
 class _TaskDetailsState extends ConsumerState<_TaskDetails> {
   bool _updatingEngine = false;
 
+  bool _canTryAsFile(DownloadTask task) {
+    final failure = task.failure;
+    if (task.spec.kind != DownloadKind.media || failure == null) return false;
+    return failure.kind == EngineErrorKind.unsupportedUrl ||
+        failure.kind == EngineErrorKind.noMedia;
+  }
+
   bool _canUpdateEngine(DownloadTask task) {
     final failure = task.failure;
     if (task.spec.kind != DownloadKind.media || failure == null) return false;
@@ -1735,10 +1742,13 @@ class _TaskDetailsState extends ConsumerState<_TaskDetails> {
                 onRetry: () {
                   ref.read(downloadManagerProvider.notifier).retry(task.id);
                 },
-                extraAction: _canUpdateEngine(task)
-                    ? TextButton.icon(
-                        onPressed:
-                            _updatingEngine ? null : () => _updateAndRetry(task),
+                extraAction: () {
+                  final actions = <Widget>[
+                    if (_canUpdateEngine(task))
+                      TextButton.icon(
+                        onPressed: _updatingEngine
+                            ? null
+                            : () => _updateAndRetry(task),
                         icon: _updatingEngine
                             ? const SizedBox.square(
                                 dimension: 16,
@@ -1750,8 +1760,25 @@ class _TaskDetailsState extends ConsumerState<_TaskDetails> {
                             : l.downloadsUpdateAndRetry),
                         style: TextButton.styleFrom(
                             foregroundColor: scheme.onErrorContainer),
-                      )
-                    : null,
+                      ),
+                    if (_canTryAsFile(task))
+                      TextButton.icon(
+                        onPressed: () {
+                          ref
+                              .read(downloadManagerProvider.notifier)
+                              .tryAsFile(task.id);
+                          showSnack(context, l.commonAddedToQueue);
+                        },
+                        icon: const Icon(Icons.insert_drive_file_outlined,
+                            size: 18),
+                        label: Text(l.downloadsTryAsFile),
+                        style: TextButton.styleFrom(
+                            foregroundColor: scheme.onErrorContainer),
+                      ),
+                  ];
+                  if (actions.isEmpty) return null;
+                  return Wrap(spacing: 4, runSpacing: 4, children: actions);
+                }(),
               ),
             ],
             if (path != null) ...[

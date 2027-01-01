@@ -1,6 +1,8 @@
 # Store metadata (Android)
 
-F-Droid and IzzyOnDroid read the text in `metadata/android/en-US/`.
+IzzyOnDroid reads the text in `metadata/android/en-US/`.
+Snag does not target the F-Droid main repository because it bundles yt-dlp
+and the Android bridge; IzzyOnDroid is the Android distribution channel.
 `changelogs/<versionCode>.txt` is the changelog shown for that Android
 version code (the number after `+` in `pubspec.yaml` — currently `4`).
 
