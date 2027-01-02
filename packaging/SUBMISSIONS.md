@@ -16,13 +16,11 @@ Status: `v0.4.0` is published on GitHub Releases with all assets, including
   closed pending notability (Scoop requires a package-request issue approved first
   and 100+ stars / 50+ forks; Snag is at 9 stars). The manifest now includes the
   `vcredist2022` suggestion; reopen after a package request is approved.
-- **F-Droid** excluded; Android target is IzzyOnDroid.
+- **F-Droid and IzzyOnDroid** excluded: F-Droid is not targeted (bundled yt-dlp/Android bridge); IzzyOnDroid declined under its no-LLM-code policy.
 
 ## Needs your account/credentials
 
-- **IzzyOnDroid** — prepared request in `packaging/izzyondroid-inclusion-request.md`;
-  submit with a Codeberg account at https://codeberg.org/IzzyOnDroid/repodata/issues/new
-  or email to team@izzyondroid.org.
+- **IzzyOnDroid** — declined on 2027-01-02 (issue #1315, labels `llm/substantial` + `status/declined`): their App Inclusion Policy rejects apps with LLM-generated code. Android distribution remains GitHub Releases, Obtainium and direct APK downloads.
 - **AUR** — run `makepkg --printsrcinfo > .SRCINFO` on the rendered PKGBUILD
   (now also templated as `.SRCINFO.in`) and push to `ssh://aur@aur.archlinux.org/snag-bin.git`
   with your AUR SSH key. No AUR credentials exist on this machine.
@@ -62,7 +60,6 @@ Status: `v0.4.0` is published on GitHub Releases with all assets, including
 5. **Flathub** — replace the prebuilt-archive draft with a source-built Flutter
    manifest using `io.github.SalehTZ.snag` if needed for app-ID verification,
    test with `flatpak-builder`, then open the new-app PR.
-6. **IzzyOnDroid** — submit the prepared request (Codeberg template or email).
 7. **Extension stores** — upload Chromium zip and Firefox zip; privacy answers:
    no data collection, localhost calls only after user action, no interception.
 8. **Code signing** — apply to SignPath Foundation; Apple Developer notarization

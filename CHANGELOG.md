@@ -6,7 +6,7 @@ What's new in each Snag release. When a version is tagged, the release workflow 
 
 - **Automatic retry for flaky connections.** Transient network and rate-limit failures retry on their own with backoff (up to three attempts), resuming partial downloads.
 - **Try as file download.** When a media link turns out to be a direct file (or yt-dlp does not support the page), the failed row offers a one-tap conversion to an aria2 file download.
-- **F-Droid clarification:** Android distribution targets IzzyOnDroid; F-Droid main is not a target because Snag bundles yt-dlp and the youtubedl-android bridge.
+- **Android distribution note:** Snag ships via GitHub Releases and Obtainium. F-Droid is not targeted because Snag bundles yt-dlp and the youtubedl-android bridge; IzzyOnDroid declined the app under its no-LLM-code policy.
 
 ## 0.4.0 - 2027-01-01
 

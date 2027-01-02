@@ -4,11 +4,11 @@
 
 - **0.1–0.3** — one-box video/audio downloader, direct files and torrents, templates, SponsorBlock, Persian RTL, live transfer details, Library.
 - **0.4.0** — unified persistent Downloads table with bulk selection, restart-safe queue, pause/resume everywhere, tray + close protection, browser extension bridge, download schedule, quick speed limit, app update check, verified helper binaries, CLI + MCP server, Windows installer, package manifests.
-- **Post-0.4 polish on main** — automatic retry with backoff for transient network failures, “Try as file download” fallback, single-instance desktop lock, F-Droid excluded in favour of IzzyOnDroid.
+- **Post-0.4 polish on main** — automatic retry with backoff for transient network failures, “Try as file download” fallback, single-instance desktop lock; Android distribution stays GitHub Releases + Obtainium (F-Droid not targeted; IzzyOnDroid declined for its no-LLM policy).
 
 ## Next
 
-- Publish free store submissions prepared for 0.4.0: Winget, Homebrew tap, Scoop, AUR (`snag-bin`), Flathub (source-built manifest + app ID verification), IzzyOnDroid (Codeberg inclusion request).
+- Publish free store submissions prepared for 0.4.0: Winget, Homebrew tap, self-hosted Scoop bucket, AUR (`snag-bin`), Flathub (source-built manifest + app ID verification). IzzyOnDroid declined (no-LLM-code policy); Android stays GitHub Releases + Obtainium.
 - Firefox Add-ons listing for the Send to Snag extension (Chrome Web Store needs a paid developer account).
 - Code signing when budget/SignPath Foundation access allows (Windows signed installer, macOS notarization).
 - More community translations through Weblate.
