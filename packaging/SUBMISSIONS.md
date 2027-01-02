@@ -16,11 +16,11 @@ Status: `v0.4.0` is published on GitHub Releases with all assets, including
   closed pending notability (Scoop requires a package-request issue approved first
   and 100+ stars / 50+ forks; Snag is at 9 stars). The manifest now includes the
   `vcredist2022` suggestion; reopen after a package request is approved.
-- **F-Droid and IzzyOnDroid** excluded: F-Droid is not targeted (bundled yt-dlp/Android bridge); IzzyOnDroid declined under its no-LLM-code policy.
+- **F-Droid and IzzyOnDroid** excluded: F-Droid is not targeted (bundled yt-dlp/Android bridge); IzzyOnDroid declined the request.
 
 ## Needs your account/credentials
 
-- **IzzyOnDroid** — declined on 2027-01-02 (issue #1315, labels `llm/substantial` + `status/declined`): their App Inclusion Policy rejects apps with LLM-generated code. Android distribution remains GitHub Releases, Obtainium and direct APK downloads.
+- **IzzyOnDroid** — declined (issue #1315); Android distribution remains GitHub Releases, Obtainium and direct APK downloads.
 - **AUR** — run `makepkg --printsrcinfo > .SRCINFO` on the rendered PKGBUILD
   (now also templated as `.SRCINFO.in`) and push to `ssh://aur@aur.archlinux.org/snag-bin.git`
   with your AUR SSH key. No AUR credentials exist on this machine.

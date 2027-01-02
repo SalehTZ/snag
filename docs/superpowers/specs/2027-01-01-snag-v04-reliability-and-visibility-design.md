@@ -3,7 +3,6 @@
 **Date:** 2027-01-01  
 **Status:** Draft (pending builder check & owner approval)  
 **Target release:** `0.4.0` (with Phase 2 noted for future browser extension)  
-**Collaboration:** Co-designed with OpenCode (`deepseek-v4.1-flash`, session `"Snag IDM parity & growth review"`).
 
 ---
 
@@ -74,7 +73,7 @@ The goal of `0.4.0` is to make Snag **rock-solid as a daily download manager** a
 - **Multi-link paste:** Open a lightweight batch sheet (checkboxes + Video/Audio/Quality picker, skipping slow `yt-dlp -J` lookups per link) rather than auto-enqueueing or probing sequentially.
 - **Audience:** Global English-first, keeping Persian as a first-class strength.
 - **Phase 2 extension:** Lightweight "Send to Snag" context-menu extension over authenticated localhost, no default interception.
-- **Workflow:** Co-design & peer review with OpenCode (builder check on this doc before approval, then split/review implementation after planning).
+- **Workflow:** Design review before approval, then split implementation and verification after planning.
 
 ---
 
@@ -259,7 +258,7 @@ To make Phase 2's **Send to Snag** browser extension easy later without prematur
 - Unit tests for: `DownloadManager` pause/resume concurrency + persistence/restore + `pauseAll`/`resumeAll`, pre-gid cancel in `Aria2` & `DesktopEngine`, `extractUrls`, base32 & multi-`xt` magnet metadata lookup, `pathSize` & directory delete logic, Library `Files`/`Torrents` classification, `ArgsBuilder` `-c` & `--write-auto-subs`, and `BinaryManager` fail-closed SHA-256 verification (matching hash, mismatched hash, missing checksum, `.part` cleanup, nightly channel URL, zip-slip entry rejection).
 - Widget tests for: `BatchSheet`, Queue restored banner & Pause all / Resume all buttons, `Update yt-dlp & retry` flow, Library filter chips, and Home quick-download routing for files/magnets.
 - Run `flutter analyze` and `flutter test` across the repo, plus confirm CI builds on Android, Linux, Windows, and macOS (including `libayatana-appindicator3` dependency check on Linux packaging).
-- Peer-review the implementation diff with OpenCode before merging/tagging `v0.4.0`.
+- Peer-review the implementation diff before merging/tagging `v0.4.0`.
 
 ---
 
